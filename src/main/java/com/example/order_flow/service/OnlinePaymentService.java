@@ -93,6 +93,7 @@ public class OnlinePaymentService implements PaymentService {
 
             return new PaymentResult(paymentId, null);
         }
+
         if(paymentDto.getTransactionalReference() == null ||
                 paymentDto.getTransactionalReference().isBlank()) {
             throw new PayOrderFailException("Transaction Reference Can't be empty for successful payment!");

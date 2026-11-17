@@ -40,8 +40,7 @@ public class RefundPayService {
         this.clock = clock;
     }
 
-    //create
-    @Transactional
+    //create **
     public Integer createRefund(CreateRefundDto dto){
         if(dto == null)
             throw new RefundException("Refund Data can't be null");
@@ -64,13 +63,11 @@ public class RefundPayService {
             return existRefund.get().getRefundId();
 
         LocalDateTime createdAt = LocalDateTime.now(clock);
-
         return refundRepository.save(RefundMapper.createInitialRefund(dto, createdAt))
                 .getRefundId();
     }
 
-    //refund
-    @Transactional
+    //refund process *
     public void processRefund(Integer refundId, RefundOutcome refundOutcome){
         if (refundId == null || refundId < 8000)
             throw new IllegalOrNullArgumentException();
@@ -93,8 +90,7 @@ public class RefundPayService {
         refundPaymentResult(result);
     }
 
-
-    @Transactional
+    //refund pay result *
     public void refundPaymentResult(CompleteOnlineRefundDto dto){
 
         if(dto == null || dto.getRefundId() == null || dto.getRefundId() < 8000)
@@ -116,18 +112,19 @@ public class RefundPayService {
                 throw new RefundException(
                         "Refund reference can't be empty!");
             LocalDateTime refundAt = LocalDateTime.now(clock);
-            result = refundRepository.updatePendingRefundToSuccess(refundId, RefundStatus.SUCCESS,
+            result = refundRepository.updatePendingRefundToSuccess(refundId,
                     refundAt, dto.getRefundReference());
             if(result != 1)
                 throw new RefundException("Can't update refund " + refundId + " to successful!");
         }
         else{
-            result = refundRepository.updatePendingRefundToFailed(refundId, RefundStatus.FAILED);
+            result = refundRepository.updatePendingRefundToFailed(refundId);
             if(result != 1)
-                throw new RefundException("Can't update refund " + refundId + " to faild!");
+                throw new RefundException("Can't update refund " + refundId + " to failed!");
         }
     }
 
+    //try to refund
     @Transactional
     public void retryRefund(Integer refundId, RefundOutcome refundOutcome){
 
@@ -141,10 +138,9 @@ public class RefundPayService {
         if (refund.getStatus() != RefundStatus.FAILED)
             throw new RefundException("Only failed refunds can be retried");
 
-        int result = refundRepository.updateFailedRefundToPending(refundId, RefundStatus.PENDING);
+        int result = refundRepository.updateFailedRefundToPending(refundId);
         if (result != 1)
-            throw new RefundException(
-                    "Refund could not be prepared for retry!");
+            throw new RefundException("Refund could not be prepared for retry!");
 
         CompleteOnlineRefundDto response;
         if(refundOutcome == RefundOutcome.SUCCESS_REFUND_OPERATION)

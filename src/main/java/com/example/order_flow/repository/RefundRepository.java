@@ -12,14 +12,12 @@ import java.util.Optional;
 public interface RefundRepository
         extends CrudRepository<Refund, Integer>
 {
-    boolean existsByPaymentId(Integer paymentId);
-
     Optional<Refund> findByPaymentId(Integer paymentId);
 
     @Modifying
     @Query("""
     UPDATE refund
-    SET status = :status,
+    SET status = 'SUCCESS',
         refund_at = :refundAt,
         refund_reference = :reference
     WHERE refund_id = :refundId
@@ -27,7 +25,6 @@ public interface RefundRepository
     """)
     int updatePendingRefundToSuccess(
             Integer refundId,
-            RefundStatus status,
             LocalDateTime refundAt,
             String reference);
 
@@ -35,27 +32,20 @@ public interface RefundRepository
     @Modifying
     @Query("""
     UPDATE refund
-    SET status = :status
+    SET status = 'FAILED'
     WHERE refund_id = :refundId
       AND status = 'PENDING'
     """)
-    int updatePendingRefundToFailed(
-            Integer refundId,
-            RefundStatus status);
+    int updatePendingRefundToFailed(Integer refundId);
 
 
     @Modifying
     @Query("""
     UPDATE refund
-    SET status = :status
+    SET status = 'PENDING',
+        attempt_count = attempt_count + 1
     WHERE refund_id = :refundId
       AND status = 'FAILED'
     """)
-    int updateFailedRefundToPending(
-            Integer refundId,
-            RefundStatus status);
-
-    @Modifying
-    @Query("UPDATE refund SET status = :status WHERE refund_id = :refundId")
-    int changeRefundStatus(Integer refundId, RefundStatus status);
+    int updateFailedRefundToPending(Integer refundId);
 }

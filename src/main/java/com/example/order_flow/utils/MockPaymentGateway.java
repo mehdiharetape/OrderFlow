@@ -9,8 +9,9 @@ import java.util.UUID;
 public class MockPaymentGateway
 {
     //payment
-    public CompleteOnlinePaymentDto simulateSuccessfulPayment(Integer paymentId){
-        var result = new CompleteOnlinePaymentDto();
+    public CompleteOnlinePaymentDto simulateSuccessfulPayment(Integer paymentId)
+    {
+        CompleteOnlinePaymentDto result = new CompleteOnlinePaymentDto();
         result.setSuccess(true);
         result.setTransactionalReference("PAYMENT-SUCCESS-"+UUID.randomUUID());
         result.setPaymentId(paymentId);
@@ -18,8 +19,9 @@ public class MockPaymentGateway
         return result;
     }
 
-    public CompleteOnlinePaymentDto simulateFailedPayment(Integer paymentId){
-        var result = new CompleteOnlinePaymentDto();
+    public CompleteOnlinePaymentDto simulateFailedPayment(Integer paymentId)
+    {
+        CompleteOnlinePaymentDto result = new CompleteOnlinePaymentDto();
         result.setSuccess(false);
         result.setTransactionalReference(null);
         result.setPaymentId(paymentId);
@@ -29,8 +31,9 @@ public class MockPaymentGateway
 
     //refund
     public CompleteOnlineRefundDto
-            simulateSuccessfulRefundPayment(Integer refundId){
-        var result = new CompleteOnlineRefundDto();
+            simulateSuccessfulRefundPayment(Integer refundId)
+    {
+        CompleteOnlineRefundDto result = new CompleteOnlineRefundDto();
         result.setSuccess(true);
         result.setRefundReference("REFUNDED-SUCCESS-"+ UUID.randomUUID());
         result.setRefundId(refundId);
@@ -39,8 +42,9 @@ public class MockPaymentGateway
     }
 
     public CompleteOnlineRefundDto
-            simulateFailedRefundPayment(Integer refundId){
-        var result = new CompleteOnlineRefundDto();
+            simulateFailedRefundPayment(Integer refundId)
+    {
+        CompleteOnlineRefundDto result = new CompleteOnlineRefundDto();
         result.setSuccess(false);
         result.setRefundReference(null);
         result.setRefundId(refundId);
