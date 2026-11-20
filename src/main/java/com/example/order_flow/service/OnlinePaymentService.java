@@ -1,21 +1,18 @@
 package com.example.order_flow.service;
 
-import com.example.order_flow.dto.payment.CompleteOnlinePaymentDto;
-import com.example.order_flow.dto.payment.CompleteOnlineRefundDto;
+import com.example.order_flow.dto.payment.*;
 import com.example.order_flow.dto.refund.CreateRefundDto;
 import com.example.order_flow.entity.Order;
 import com.example.order_flow.entity.Payment;
 import com.example.order_flow.entity.enums.OrderStatus;
 import com.example.order_flow.entity.enums.PaymentStatus;
-import com.example.order_flow.entity.enums.RefundOutcome;
+import com.example.order_flow.entity.enums.RefundStatus;
 import com.example.order_flow.exceptions.*;
 import com.example.order_flow.mapper.PaymentMapper;
+import com.example.order_flow.mockpayment.MockPaymentGateway;
 import com.example.order_flow.repository.OrderRepository;
 import com.example.order_flow.repository.PaymentRepository;
-import com.example.order_flow.repository.RefundRepository;
 import com.example.order_flow.service.interfaces.PaymentService;
-import com.example.order_flow.utils.MockPaymentGateway;
-import com.example.order_flow.utils.records.PaymentResult;
 import com.example.order_flow.validation.OrderValidation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -31,18 +28,35 @@ public class OnlinePaymentService implements PaymentService {
     private final PaymentRepository paymentRepository;
     private final OrderRepository orderRepository;
     private final RefundPayService refundPayService;
+    private final MockPaymentGateway mockPaymentGateway;
     private final Clock clock;
 
     @Autowired
     public OnlinePaymentService(PaymentRepository paymentRepository,
                                 OrderRepository orderRepository,
                                 RefundPayService refundPayService,
+                                MockPaymentGateway mockPaymentGateway,
                                 Clock clock)
     {
         this.paymentRepository = paymentRepository;
         this.orderRepository = orderRepository;
         this.refundPayService = refundPayService;
+        this.mockPaymentGateway = mockPaymentGateway;
         this.clock = clock;
+    }
+
+    //initial payment start
+    @Transactional
+    public ProcessPaymentResultDto initialPayment(PaymentRequestDto requestDto)
+    {
+        Integer paymentId = createPayOrder(requestDto.getOrderId());
+
+        BigDecimal paymentAmount = paymentRepository.findAmountById(paymentId);
+
+        PaymentGatewayResultDto gatewayResult =
+                mockPaymentGateway.payment(requestDto.getCardNumber(), paymentAmount);
+
+        return processPaymentResult(paymentId, gatewayResult);
     }
 
     //pay order
@@ -66,49 +80,48 @@ public class OnlinePaymentService implements PaymentService {
 
     //complete payment
     @Transactional
-    public PaymentResult processPaymentResult(CompleteOnlinePaymentDto paymentDto)
+    public ProcessPaymentResultDto processPaymentResult(Integer paymentId,
+                                                        PaymentGatewayResultDto gateWayResult)
     {
-        if (paymentDto == null)
-            throw new IllegalOrNullArgumentException();
-        Integer paymentId = paymentDto.getPaymentId();
-        boolean isSuccess = paymentDto.getSuccess();
         int payResult;
         int orderResult;
 
         if (paymentId == null || paymentId < 6000)
             throw new IllegalOrNullArgumentException();
 
+        if (gateWayResult == null)
+            throw new PayOrderFailException("Gateway info is not complete or it's null!");
+
+        if (gateWayResult.getPaymentStatus() == null)
+            throw new PayOrderFailException("Payment status is not obvious!");
+
         Payment payment = paymentRepository.findById(paymentId).orElseThrow(
                 () -> new PaymentNotFoundException("Payment '" + paymentId +"' not found"));
         if(payment.getStatus() != PaymentStatus.PENDING)
             throw new PayOrderFailException("Can't complete payment " + paymentId);
 
-        if (!isSuccess)
+        Integer orderId = payment.getOrderId();
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new OrderNotFoundException(orderId));
+
+        //failed payment
+        if (gateWayResult.getPaymentStatus() == PaymentGatewayStatus.FAILED)
         {
             int resultFail = paymentRepository.updatePendingPayment(paymentId, PaymentStatus.FAIL,
-                    null, null);
+                    gateWayResult.getCreatedAt(), gateWayResult.getTransactionReference());
 
             if (resultFail != 1)
                 throw new PayOrderFailException("Payment could not be updated");
 
-            return new PaymentResult(paymentId, null);
+            return createProcessResult(paymentId, orderId, null, PaymentStatus.FAIL,
+                    RefundStatus.NOT_REQUIRED, gateWayResult.getTransactionReference(),
+                    gateWayResult.getCreatedAt(), gateWayResult.getAmount());
         }
 
-        if(paymentDto.getTransactionalReference() == null ||
-                paymentDto.getTransactionalReference().isBlank()) {
-            throw new PayOrderFailException("Transaction Reference Can't be empty for successful payment!");
-        }
-
-        LocalDateTime paidAt = LocalDateTime.now(clock);
-        Integer orderId = payment.getOrderId();
-
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new OrderNotFoundException(orderId));
-
-        //----OrderStatus.PENDING_PAYMENT
+        //----OrderStatus != PENDING_PAYMENT -> Refund
         if(order.getStatus() != OrderStatus.PENDING_PAYMENT) {
             payResult = paymentRepository.updatePendingPayment(paymentId, PaymentStatus.SUCCESS,
-                    paidAt, paymentDto.getTransactionalReference());
+                    gateWayResult.getCreatedAt(), gateWayResult.getTransactionReference());
 
             if (payResult != 1)
                 throw new PayOrderFailException("Payment could not be updated");
@@ -118,13 +131,17 @@ public class OnlinePaymentService implements PaymentService {
             dto.setAmount(payment.getAmount());
 
             Integer refundId = refundPayService.createRefund(dto);
-            refundPayService.processRefund(refundId, RefundOutcome.SUCCESS_REFUND_OPERATION);
-            return new PaymentResult(paymentId, paymentDto.getTransactionalReference());
+            refundPayService.processRefund(refundId,
+                    gateWayResult.getTransactionReference());
+
+            return createProcessResult(paymentId, orderId, refundId, PaymentStatus.SUCCESS,
+                    RefundStatus.PENDING, gateWayResult.getTransactionReference(),
+                    gateWayResult.getCreatedAt(), gateWayResult.getAmount());
         }
 
         //----order status = PENDING_PAYMENT
         payResult = paymentRepository.updatePendingPayment(paymentId, PaymentStatus.SUCCESS,
-                paidAt, paymentDto.getTransactionalReference());
+                gateWayResult.getCreatedAt(), gateWayResult.getTransactionReference());
         orderResult = orderRepository.changeOrderStatus(orderId, OrderStatus.PAID);
 
         if (payResult != 1)
@@ -132,6 +149,28 @@ public class OnlinePaymentService implements PaymentService {
         if (orderResult != 1)
             throw new PayOrderFailException("Order could not be updated");
 
-        return new PaymentResult(paymentId, paymentDto.getTransactionalReference());
+        return createProcessResult(paymentId, orderId, null, PaymentStatus.SUCCESS,
+                RefundStatus.NOT_REQUIRED, gateWayResult.getTransactionReference(),
+                gateWayResult.getCreatedAt(), gateWayResult.getAmount());
+    }
+
+
+    //create result for process
+    private ProcessPaymentResultDto createProcessResult(Integer paymentId,
+                                                        Integer orderId, Integer refundId,
+                                                        PaymentStatus paymentStatus, RefundStatus refundStatus,
+                                                        String transactionReference, LocalDateTime createdAt,
+                                                        BigDecimal amount)
+    {
+        ProcessPaymentResultDto processResultDto = new ProcessPaymentResultDto();
+        processResultDto.setPaymentId(paymentId);
+        processResultDto.setOrderId(orderId);
+        processResultDto.setRefundId(refundId);
+        processResultDto.setPaymentStatus(paymentStatus);
+        processResultDto.setRefundStatus(refundStatus);
+        processResultDto.setTransactionReference(transactionReference);
+        processResultDto.setCreatedAt(createdAt);
+        processResultDto.setAmount(amount);
+        return processResultDto;
     }
 }

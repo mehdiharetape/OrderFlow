@@ -10,7 +10,7 @@ import com.example.order_flow.exceptions.RefundException;
 import com.example.order_flow.repository.PaymentRepository;
 import com.example.order_flow.repository.RefundRepository;
 import com.example.order_flow.service.RefundPayService;
-import com.example.order_flow.utils.MockPaymentGateway;
+import com.example.order_flow.mockpayment.MockPaymentGateway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

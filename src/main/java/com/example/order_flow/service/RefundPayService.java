@@ -2,10 +2,11 @@ package com.example.order_flow.service;
 
 import com.example.order_flow.dto.payment.CompleteOnlineRefundDto;
 import com.example.order_flow.dto.refund.CreateRefundDto;
+import com.example.order_flow.dto.refund.RefundGatewayResultDto;
+import com.example.order_flow.dto.refund.RefundGatewayStatus;
 import com.example.order_flow.entity.Payment;
 import com.example.order_flow.entity.Refund;
 import com.example.order_flow.entity.enums.PaymentStatus;
-import com.example.order_flow.entity.enums.RefundOutcome;
 import com.example.order_flow.entity.enums.RefundStatus;
 import com.example.order_flow.exceptions.IllegalOrNullArgumentException;
 import com.example.order_flow.exceptions.PaymentNotFoundException;
@@ -13,7 +14,7 @@ import com.example.order_flow.exceptions.RefundException;
 import com.example.order_flow.mapper.RefundMapper;
 import com.example.order_flow.repository.PaymentRepository;
 import com.example.order_flow.repository.RefundRepository;
-import com.example.order_flow.utils.MockPaymentGateway;
+import com.example.order_flow.mockpayment.MockPaymentGateway;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,11 +69,11 @@ public class RefundPayService {
     }
 
     //refund process *
-    public void processRefund(Integer refundId, RefundOutcome refundOutcome){
+    public void processRefund(Integer refundId,
+                              String transactionReference)
+    {
         if (refundId == null || refundId < 8000)
             throw new IllegalOrNullArgumentException();
-        if(refundOutcome == null)
-            throw new RefundException("Refound outcome can't be null!");
 
         Refund refund = refundRepository.findById(refundId)
                 .orElseThrow(() -> new RefundException("Refund not found"));
@@ -80,23 +81,18 @@ public class RefundPayService {
         if (refund.getStatus() != RefundStatus.PENDING)
             throw new RefundException("Refund is not pending");
 
-        CompleteOnlineRefundDto result;
+        RefundGatewayResultDto refundResult =
+                paymentGateway.refund(transactionReference);
 
-        if(refundOutcome == RefundOutcome.SUCCESS_REFUND_OPERATION)
-            result = paymentGateway.simulateSuccessfulRefundPayment(refundId);
-        else
-            result = paymentGateway.simulateFailedRefundPayment(refundId);
-
-        refundPaymentResult(result);
+        refundPaymentResult(refundId ,refundResult);
     }
 
     //refund pay result *
-    public void refundPaymentResult(CompleteOnlineRefundDto dto){
+    public void refundPaymentResult(Integer refundId ,RefundGatewayResultDto dto){
 
-        if(dto == null || dto.getRefundId() == null || dto.getRefundId() < 8000)
+        if(dto == null || refundId == null || refundId < 8000)
             throw new RefundException("Invalid refund result!");
 
-        Integer refundId = dto.getRefundId();
         Refund refund = refundRepository.findById(refundId)
                 .orElseThrow(() -> new RefundException("Refund " + refundId + " Not found"));
 
@@ -105,15 +101,15 @@ public class RefundPayService {
                     "Only pending refunds can receive a result!");
 
         int result;
-        if(dto.isSuccess())
+        if(dto.getRefundGatewayStatus() == RefundGatewayStatus.SUCCESS)
         {
-            String reference = dto.getRefundReference();
+            String reference = dto.getTransactionReference();
             if (reference == null || reference.isBlank())
                 throw new RefundException(
                         "Refund reference can't be empty!");
             LocalDateTime refundAt = LocalDateTime.now(clock);
             result = refundRepository.updatePendingRefundToSuccess(refundId,
-                    refundAt, dto.getRefundReference());
+                    refundAt, reference);
             if(result != 1)
                 throw new RefundException("Can't update refund " + refundId + " to successful!");
         }
@@ -126,27 +122,29 @@ public class RefundPayService {
 
     //try to refund
     @Transactional
-    public void retryRefund(Integer refundId, RefundOutcome refundOutcome){
+    public void retryRefund(Integer refundId){
 
         if (refundId == null || refundId < 8000)
             throw new IllegalOrNullArgumentException();
-        if(refundOutcome == null)
-            throw new RefundException("Refound outcome can't be null!");
 
         Refund refund = refundRepository.findById(refundId)
-                .orElseThrow(() -> new RefundException("Refund not found"));
+                .orElseThrow(() -> new RefundException("Refund not found!"));
+
+        Payment payment = paymentRepository.findById(refund.getPaymentId())
+                .orElseThrow(() -> new PaymentNotFoundException("Payment not found!"));
+
         if (refund.getStatus() != RefundStatus.FAILED)
-            throw new RefundException("Only failed refunds can be retried");
+            throw new RefundException("Only failed refunds can be retried!");
+        if (refund.getAttemptCount() >= 3)
+            throw new RefundException("Attempting to refund is beyond capacity!");
 
         int result = refundRepository.updateFailedRefundToPending(refundId);
         if (result != 1)
             throw new RefundException("Refund could not be prepared for retry!");
 
-        CompleteOnlineRefundDto response;
-        if(refundOutcome == RefundOutcome.SUCCESS_REFUND_OPERATION)
-            response = paymentGateway.simulateSuccessfulRefundPayment(refundId);
-        else
-            response = paymentGateway.simulateFailedRefundPayment(refundId);
-        refundPaymentResult(response);
+        RefundGatewayResultDto refundResult =
+                paymentGateway.refund(payment.getTransactionReference());
+
+        refundPaymentResult(refundId ,refundResult);
     }
 }

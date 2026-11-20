@@ -148,7 +148,13 @@ public class ControllerAdviceExceptions {
     }
 
     @ExceptionHandler(RefundException.class)
-    public ResponseEntity<String> handeRefundException(RefundException ex){
+    public ResponseEntity<String> handleRefundException(RefundException ex){
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ex.getMessage());
+    }
+
+    @ExceptionHandler(PayGatewayExceptions.class)
+    public ResponseEntity<String> handlePayGatewayExceptions(PayGatewayExceptions ex){
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ex.getMessage());
     }

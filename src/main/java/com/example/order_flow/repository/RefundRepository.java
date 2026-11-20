@@ -7,6 +7,7 @@ import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.CrudRepository;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 public interface RefundRepository
@@ -46,6 +47,16 @@ public interface RefundRepository
         attempt_count = attempt_count + 1
     WHERE refund_id = :refundId
       AND status = 'FAILED'
+      AND attempt_count < 3
     """)
     int updateFailedRefundToPending(Integer refundId);
+
+
+    @Query("""
+    SELECT refund_id FROM refund
+    WHERE status = 'FAILED'
+      AND attempt_count < 3
+    """)
+    List<Integer> findAllRetryableRefunds();
+
 }
