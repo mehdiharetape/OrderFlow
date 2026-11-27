@@ -28,7 +28,7 @@ public class RetryRefundScheduler {
         this.refundPayService = refundPayService;
     }
 
-    @Scheduled(fixedDelay = 600000)
+    //@Scheduled(fixedDelay = 600000)
     public void retryForRefund()
     {
         List<Integer> retryableRefunds = refundRepository.findAllRetryableRefunds();

@@ -33,11 +33,12 @@ public interface RefundRepository
     @Modifying
     @Query("""
     UPDATE refund
-    SET status = 'FAILED'
+    SET status = 'FAILED',
+        refund_reference = :reference
     WHERE refund_id = :refundId
       AND status = 'PENDING'
     """)
-    int updatePendingRefundToFailed(Integer refundId);
+    int updatePendingRefundToFailed(Integer refundId, String reference);
 
 
     @Modifying

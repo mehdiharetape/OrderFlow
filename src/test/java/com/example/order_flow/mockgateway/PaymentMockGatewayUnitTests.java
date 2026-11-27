@@ -19,7 +19,8 @@ import java.time.ZoneOffset;
 import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(MockitoExtension.class)
-public class PaymentMockGatewayUnitTests {
+public class PaymentMockGatewayUnitTests
+{
     private final MockGatewayProperties gatewayConfiguration
             = new MockGatewayProperties();
 

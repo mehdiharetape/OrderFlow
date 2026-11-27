@@ -107,8 +107,8 @@ public class OnlinePaymentService implements PaymentService {
         //failed payment
         if (gateWayResult.getPaymentStatus() == PaymentGatewayStatus.FAILED)
         {
-            int resultFail = paymentRepository.updatePendingPayment(paymentId, PaymentStatus.FAIL,
-                    gateWayResult.getCreatedAt(), gateWayResult.getTransactionReference());
+            int resultFail = paymentRepository.updatePendingFailPayment(paymentId,
+                    gateWayResult.getTransactionReference());
 
             if (resultFail != 1)
                 throw new PayOrderFailException("Payment could not be updated");
@@ -120,7 +120,7 @@ public class OnlinePaymentService implements PaymentService {
 
         //----OrderStatus != PENDING_PAYMENT -> Refund
         if(order.getStatus() != OrderStatus.PENDING_PAYMENT) {
-            payResult = paymentRepository.updatePendingPayment(paymentId, PaymentStatus.SUCCESS,
+            payResult = paymentRepository.updatePendingSuccessPayment(paymentId,
                     gateWayResult.getCreatedAt(), gateWayResult.getTransactionReference());
 
             if (payResult != 1)
@@ -131,8 +131,6 @@ public class OnlinePaymentService implements PaymentService {
             dto.setAmount(payment.getAmount());
 
             Integer refundId = refundPayService.createRefund(dto);
-            refundPayService.processRefund(refundId,
-                    gateWayResult.getTransactionReference());
 
             return createProcessResult(paymentId, orderId, refundId, PaymentStatus.SUCCESS,
                     RefundStatus.PENDING, gateWayResult.getTransactionReference(),
@@ -140,7 +138,7 @@ public class OnlinePaymentService implements PaymentService {
         }
 
         //----order status = PENDING_PAYMENT
-        payResult = paymentRepository.updatePendingPayment(paymentId, PaymentStatus.SUCCESS,
+        payResult = paymentRepository.updatePendingSuccessPayment(paymentId,
                 gateWayResult.getCreatedAt(), gateWayResult.getTransactionReference());
         orderResult = orderRepository.changeOrderStatus(orderId, OrderStatus.PAID);
 

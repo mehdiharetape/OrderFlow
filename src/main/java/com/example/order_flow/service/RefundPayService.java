@@ -1,6 +1,5 @@
 package com.example.order_flow.service;
 
-import com.example.order_flow.dto.payment.CompleteOnlineRefundDto;
 import com.example.order_flow.dto.refund.CreateRefundDto;
 import com.example.order_flow.dto.refund.RefundGatewayResultDto;
 import com.example.order_flow.dto.refund.RefundGatewayStatus;
@@ -68,11 +67,15 @@ public class RefundPayService {
                 .getRefundId();
     }
 
-    //refund process *
+    //refund process
+    @Transactional
     public void processRefund(Integer refundId,
                               String transactionReference)
     {
         if (refundId == null || refundId < 8000)
+            throw new IllegalOrNullArgumentException();
+
+        if (transactionReference == null || transactionReference.isBlank())
             throw new IllegalOrNullArgumentException();
 
         Refund refund = refundRepository.findById(refundId)
@@ -87,7 +90,7 @@ public class RefundPayService {
         refundPaymentResult(refundId ,refundResult);
     }
 
-    //refund pay result *
+    //refund pay result
     public void refundPaymentResult(Integer refundId ,RefundGatewayResultDto dto){
 
         if(dto == null || refundId == null || refundId < 8000)
@@ -114,7 +117,7 @@ public class RefundPayService {
                 throw new RefundException("Can't update refund " + refundId + " to successful!");
         }
         else{
-            result = refundRepository.updatePendingRefundToFailed(refundId);
+            result = refundRepository.updatePendingRefundToFailed(refundId, dto.getTransactionReference());
             if(result != 1)
                 throw new RefundException("Can't update refund " + refundId + " to failed!");
         }
@@ -133,6 +136,12 @@ public class RefundPayService {
         Payment payment = paymentRepository.findById(refund.getPaymentId())
                 .orElseThrow(() -> new PaymentNotFoundException("Payment not found!"));
 
+        if (payment.getTransactionReference() == null ||
+                payment.getTransactionReference().isBlank())
+            throw new RefundException("Payment transactional reference can't be empty");
+
+        if (payment.getStatus() != PaymentStatus.SUCCESS)
+            throw new RefundException("Only successful payments can be refund!");
         if (refund.getStatus() != RefundStatus.FAILED)
             throw new RefundException("Only failed refunds can be retried!");
         if (refund.getAttemptCount() >= 3)

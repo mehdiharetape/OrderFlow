@@ -1,76 +1,95 @@
-//package com.example.order_flow.refund.integration;
-//
-//import com.example.order_flow.entity.Refund;
-//import com.example.order_flow.entity.enums.RefundOutcome;
-//import com.example.order_flow.entity.enums.RefundStatus;
-//import com.example.order_flow.exceptions.RefundException;
-//import com.example.order_flow.repository.RefundRepository;
-//import com.example.order_flow.service.RefundPayService;
-//import org.junit.jupiter.api.Test;
-//import org.springframework.beans.factory.annotation.Autowired;
-//import org.springframework.boot.test.context.SpringBootTest;
-//
-//import java.util.Optional;
-//
-//import static org.junit.jupiter.api.Assertions.*;
-//
-////test processRefund + refundPaymentResult
-//@SpringBootTest
-//public class RefundProcessToPaymentFlowIntegrationTest {
-//    @Autowired
-//    private RefundPayService refundPayService;
-//    @Autowired
-//    private RefundRepository refundRepository;
-//
-//    //@Test
-//    public void successRefundOperationOutcomeRefundProcess(){
-//        Integer refundId = 8007;
-//
-//        //act
-//        refundPayService.processRefund(refundId,
-//                RefundOutcome.SUCCESS_REFUND_OPERATION);
-//
-//        Optional<Refund> refundResult = refundRepository.findById(refundId);
-//
-//        //assert
-//        assertEquals(RefundStatus.SUCCESS, refundResult.get().getStatus());
-//        assertNotNull(refundResult.get().getRefundAt());
-//        assertNotNull(refundResult.get().getRefundReference());
-//        assertEquals(0, refundResult.get().getAttemptCount());
-//    }
-//
-//    //@Test
-//    public void failedRefundOperationOutcomeRefundProcess(){
-//        Integer refundId = 8008;
-//
-//        //act
-//        refundPayService.processRefund(refundId,
-//                RefundOutcome.FAILED_REFUND_OPERATION);
-//
-//        Optional<Refund> refundResult = refundRepository.findById(refundId);
-//
-//        //assert
-//        assertEquals(RefundStatus.FAILED, refundResult.get().getStatus());
-//        assertNull(refundResult.get().getRefundAt());
-//        assertNull(refundResult.get().getRefundReference());
-//        assertEquals(0, refundResult.get().getAttemptCount());
-//    }
-//
-//    @Test
-//    public void refundStatusIsNotPending(){
-//        Integer refundId = 8007; //status is success now
-//
-//        //act
-//        assertThrows(RefundException.class,
-//                () -> refundPayService.processRefund(refundId,
-//                        RefundOutcome.SUCCESS_REFUND_OPERATION));
-//
-//        //Optional<Refund> refundResult = refundRepository.findById(refundId);
-//
-//        //assert
-//        //assertEquals(RefundStatus.SUCCESS, refundResult.get().getStatus());
-//        //assertNotNull(refundResult.get().getRefundAt());
-//        //assertNotNull(refundResult.get().getRefundReference());
-//        //assertEquals(0, refundResult.get().getAttemptCount());
-//    }
-//}
+package com.example.order_flow.refund.integration;
+
+import com.example.order_flow.dto.payment.TransactionType;
+import com.example.order_flow.entity.Payment;
+import com.example.order_flow.entity.Refund;
+import com.example.order_flow.entity.enums.PaymentStatus;
+import com.example.order_flow.entity.enums.RefundStatus;
+import com.example.order_flow.mockpayment.MockPaymentGateway;
+import com.example.order_flow.mockpayment.MockRefundTransactions;
+import com.example.order_flow.repository.PaymentRepository;
+import com.example.order_flow.repository.RefundRepository;
+import com.example.order_flow.service.RefundPayService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+
+import static org.junit.jupiter.api.Assertions.*;
+
+//test processRefund + refundPaymentResult
+@SpringBootTest
+public class RefundProcessToPaymentFlowIntegrationTest {
+    @Autowired
+    private RefundPayService refundPayService;
+    @Autowired
+    private RefundRepository refundRepository;
+    @Autowired
+    private PaymentRepository paymentRepository;
+    @Autowired
+    private MockPaymentGateway paymentGateway;
+
+    //@Test
+    public void successRefund(){
+        Integer refundId = 8012;
+        String transactionReference =
+                "PAYMENT-SUCCESS-03a2e3b2-7741-4a3e-95cb-5060551cae78";
+
+        //act
+        refundPayService.processRefund(refundId, transactionReference);
+
+        Refund refund = refundRepository.findById(refundId).orElseThrow();
+        Payment payment = paymentRepository.findById(refund.getPaymentId()).orElseThrow();
+
+        //asserts
+        assertEquals(refundId, refund.getRefundId());
+        assertEquals(RefundStatus.SUCCESS, refund.getStatus());
+        assertNotNull(refund.getRefundAt());
+        assertEquals(0, refund.getAmount().compareTo(payment.getAmount()));
+        assertEquals(PaymentStatus.SUCCESS, payment.getStatus());
+
+        MockRefundTransactions refundTransactions = paymentGateway
+                .getRefundTransactions().entrySet()
+                .stream()
+                .filter(t->t.getValue().getTransactionType()
+                        == TransactionType.REFUND)
+                .filter(t -> t.getValue().getPaymentTransactionReference()
+                        .equals(transactionReference))
+                .findFirst().get().getValue();
+
+        assertEquals(refundTransactions.getRefundTransactionReference(),
+                refund.getRefundReference());
+    }
+
+    @Test
+    public void failedRefund(){
+        Integer refundId = 8013;
+        //refund already exists for this payment -> failed refund
+        String transactionReference =
+                "PAYMENT-SUCCESS-03a2e3b2-7741-4a3e-95cb-5060551cae78";
+        //act
+        refundPayService.processRefund(refundId, transactionReference);
+
+        Refund refund = refundRepository.findById(refundId).orElseThrow();
+        Payment payment = paymentRepository.findById(refund.getPaymentId()).orElseThrow();
+
+        //assert
+        assertEquals(refundId, refund.getRefundId());
+        assertEquals(RefundStatus.FAILED, refund.getStatus());
+        assertNull(refund.getRefundAt());
+        assertEquals(0, refund.getAmount().compareTo(payment.getAmount()));
+        assertEquals(PaymentStatus.SUCCESS, payment.getStatus());
+
+        MockRefundTransactions refundTransactions = paymentGateway
+                .getRefundTransactions().entrySet()
+                .stream()
+                .filter(t->t.getValue().getTransactionType()
+                        == TransactionType.REFUND)
+                .filter(t -> t.getValue().getPaymentTransactionReference()
+                        .equals(transactionReference))
+                .findFirst().get().getValue();
+
+        assertEquals(refundTransactions.getRefundTransactionReference(),
+                refund.getRefundReference());
+    }
+}
