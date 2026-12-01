@@ -1,4 +1,4 @@
-package com.example.order_flow.repository;
+package com.example.order_flow.repository.orderflow;
 
 import com.example.order_flow.entity.Inventory;
 import org.springframework.data.jdbc.repository.query.Modifying;

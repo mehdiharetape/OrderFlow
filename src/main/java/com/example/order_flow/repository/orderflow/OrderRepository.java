@@ -1,4 +1,4 @@
-package com.example.order_flow.repository;
+package com.example.order_flow.repository.orderflow;
 
 import com.example.order_flow.entity.Order;
 import com.example.order_flow.entity.enums.OrderStatus;
@@ -7,7 +7,6 @@ import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.CrudRepository;
 
 import java.util.List;
-import java.util.Spliterator;
 
 public interface OrderRepository
         extends CrudRepository<Order, Integer>

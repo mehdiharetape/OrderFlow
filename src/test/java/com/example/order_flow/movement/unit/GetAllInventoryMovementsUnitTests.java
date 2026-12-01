@@ -3,7 +3,7 @@ package com.example.order_flow.movement.unit;
 import com.example.order_flow.dto.movement.InventoryMovementResponseDto;
 import com.example.order_flow.entity.InventoryMovement;
 import com.example.order_flow.entity.enums.MovementReason;
-import com.example.order_flow.repository.InventoryMovementRepository;
+import com.example.order_flow.repository.orderflow.InventoryMovementRepository;
 import com.example.order_flow.service.InventoryMovementService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

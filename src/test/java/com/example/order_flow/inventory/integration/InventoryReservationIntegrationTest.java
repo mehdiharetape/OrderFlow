@@ -5,7 +5,7 @@ import com.example.order_flow.entity.InventoryMovement;
 import com.example.order_flow.entity.enums.MovementReason;
 import com.example.order_flow.exceptions.InvalidReservationAmountException;
 import com.example.order_flow.exceptions.InventoryNotFoundForProductException;
-import com.example.order_flow.repository.InventoryMovementRepository;
+import com.example.order_flow.repository.orderflow.InventoryMovementRepository;
 import com.example.order_flow.service.InventoryService;
 import com.example.order_flow.utils.records.InventoryResult;
 import org.junit.jupiter.api.Test;

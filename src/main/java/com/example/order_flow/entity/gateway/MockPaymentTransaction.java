@@ -1,4 +1,4 @@
-package com.example.order_flow.mockpayment;
+package com.example.order_flow.entity.gateway;
 
 import com.example.order_flow.dto.payment.TransactionStatus;
 import com.example.order_flow.dto.payment.TransactionType;
@@ -6,41 +6,32 @@ import com.example.order_flow.dto.payment.TransactionType;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-public class MockPaymentTransactions {
-    private String accountId;
-    private String costumerId;
+public class MockPaymentTransaction {
+    private Integer accountId;
     private BigDecimal amount;
     private String transactionReference;
     private LocalDateTime createdAt;
     private TransactionType transactionType;
     private TransactionStatus transactionStatus;
-    private String cardNumber;
 
-    public MockPaymentTransactions(){}
+    public MockPaymentTransaction(){}
 
-    public MockPaymentTransactions(String accountId, String costumerId,
-                                   BigDecimal amount, String transactionReference,
-                                   LocalDateTime createdAt, TransactionType transactionType,
-                                   TransactionStatus transactionStatus,
-                                   String cardNumber)
+    public MockPaymentTransaction(Integer accountId,
+                                  BigDecimal amount, String transactionReference,
+                                  LocalDateTime createdAt, TransactionType transactionType,
+                                  TransactionStatus transactionStatus)
     {
         this.accountId = accountId;
-        this.costumerId = costumerId;
         this.amount = amount;
         this.transactionReference = transactionReference;
         this.createdAt = createdAt;
         this.transactionType = transactionType;
         this.transactionStatus = transactionStatus;
-        this.cardNumber = cardNumber;
     }
 
     //getters
-    public String getAccountId() {
+    public Integer getAccountId() {
         return accountId;
-    }
-
-    public String getCostumerId() {
-        return costumerId;
     }
 
     public BigDecimal getAmount() {
@@ -52,12 +43,8 @@ public class MockPaymentTransactions {
     }
 
     //setters
-    public void setAccountId(String accountId) {
+    public void setAccountId(Integer accountId) {
         this.accountId = accountId;
-    }
-
-    public void setCostumerId(String costumerId) {
-        this.costumerId = costumerId;
     }
 
     public void setAmount(BigDecimal amount) {
@@ -90,13 +77,5 @@ public class MockPaymentTransactions {
 
     public void setTransactionStatus(TransactionStatus transactionStatus) {
         this.transactionStatus = transactionStatus;
-    }
-
-    public String getCardNumber() {
-        return cardNumber;
-    }
-
-    public void setCardNumber(String cardNumber) {
-        this.cardNumber = cardNumber;
     }
 }

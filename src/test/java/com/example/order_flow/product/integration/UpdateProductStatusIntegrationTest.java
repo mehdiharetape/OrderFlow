@@ -4,7 +4,7 @@ import com.example.order_flow.dto.product.UpdateProductStatusDto;
 import com.example.order_flow.entity.Product;
 import com.example.order_flow.entity.enums.ProductStatus;
 import com.example.order_flow.exceptions.ProductNotFoundException;
-import com.example.order_flow.repository.ProductRepository;
+import com.example.order_flow.repository.orderflow.ProductRepository;
 import com.example.order_flow.service.ProductService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

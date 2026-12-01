@@ -3,7 +3,7 @@ package com.example.order_flow.product.unit;
 import com.example.order_flow.dto.product.ProductDetailResponseDto;
 import com.example.order_flow.entity.Product;
 import com.example.order_flow.entity.enums.ProductStatus;
-import com.example.order_flow.repository.ProductRepository;
+import com.example.order_flow.repository.orderflow.ProductRepository;
 import com.example.order_flow.service.ProductService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

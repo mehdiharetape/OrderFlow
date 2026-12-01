@@ -4,7 +4,7 @@ import com.example.order_flow.entity.Order;
 import com.example.order_flow.entity.enums.OrderStatus;
 import com.example.order_flow.exceptions.OrderCancelFailException;
 import com.example.order_flow.exceptions.OrderNotFoundException;
-import com.example.order_flow.repository.OrderRepository;
+import com.example.order_flow.repository.orderflow.OrderRepository;
 import com.example.order_flow.service.OrderService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

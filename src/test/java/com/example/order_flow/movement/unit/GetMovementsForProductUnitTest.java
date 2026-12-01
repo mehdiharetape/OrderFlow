@@ -4,8 +4,7 @@ import com.example.order_flow.dto.movement.InventoryMovementResponseDto;
 import com.example.order_flow.entity.InventoryMovement;
 import com.example.order_flow.entity.enums.MovementReason;
 import com.example.order_flow.exceptions.IllegalOrNullArgumentException;
-import com.example.order_flow.exceptions.MovementNotExistsForProductException;
-import com.example.order_flow.repository.InventoryMovementRepository;
+import com.example.order_flow.repository.orderflow.InventoryMovementRepository;
 import com.example.order_flow.service.InventoryMovementService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,7 +15,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.BDDMockito.given;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.verify;

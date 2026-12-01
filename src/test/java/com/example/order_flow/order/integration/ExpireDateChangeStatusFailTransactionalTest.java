@@ -1,9 +1,9 @@
 package com.example.order_flow.order.integration;
 
 import com.example.order_flow.entity.enums.OrderStatus;
-import com.example.order_flow.repository.InventoryMovementRepository;
-import com.example.order_flow.repository.InventoryRepository;
-import com.example.order_flow.repository.OrderRepository;
+import com.example.order_flow.repository.orderflow.InventoryMovementRepository;
+import com.example.order_flow.repository.orderflow.InventoryRepository;
+import com.example.order_flow.repository.orderflow.OrderRepository;
 import com.example.order_flow.service.InventoryMovementService;
 import com.example.order_flow.service.InventoryService;
 import com.example.order_flow.service.OrderService;
@@ -14,7 +14,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
 
 @SpringBootTest

@@ -5,7 +5,7 @@ import com.example.order_flow.entity.InventoryMovement;
 import com.example.order_flow.entity.enums.MovementReason;
 import com.example.order_flow.exceptions.IllegalOrNullArgumentException;
 import com.example.order_flow.exceptions.OrderNotFoundException;
-import com.example.order_flow.repository.InventoryMovementRepository;
+import com.example.order_flow.repository.orderflow.InventoryMovementRepository;
 import com.example.order_flow.service.InventoryMovementService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

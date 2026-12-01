@@ -1,7 +1,7 @@
 package com.example.order_flow.orderitem.integration;
 
 import com.example.order_flow.dto.order.OrderItemResponseDto;
-import com.example.order_flow.repository.OrderItemRepository;
+import com.example.order_flow.repository.orderflow.OrderItemRepository;
 import com.example.order_flow.service.OrderItemService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

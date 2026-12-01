@@ -1,7 +1,6 @@
-package com.example.order_flow.repository;
+package com.example.order_flow.repository.orderflow;
 
 import com.example.order_flow.entity.Payment;
-import com.example.order_flow.entity.enums.PaymentStatus;
 import org.springframework.data.jdbc.repository.query.Modifying;
 import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.CrudRepository;

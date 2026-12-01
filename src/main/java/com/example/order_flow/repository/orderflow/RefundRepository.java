@@ -1,7 +1,6 @@
-package com.example.order_flow.repository;
+package com.example.order_flow.repository.orderflow;
 
 import com.example.order_flow.entity.Refund;
-import com.example.order_flow.entity.enums.RefundStatus;
 import org.springframework.data.jdbc.repository.query.Modifying;
 import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.CrudRepository;
@@ -55,8 +54,8 @@ public interface RefundRepository
 
     @Query("""
     SELECT refund_id FROM refund
-    WHERE status = 'FAILED'
-      AND attempt_count < 3
+    WHERE status = 'PENDING'
+    OR (status = 'FAILED' AND attempt_count < 3)
     """)
     List<Integer> findAllRetryableRefunds();
 

@@ -4,7 +4,7 @@ import com.example.order_flow.entity.Payment;
 import com.example.order_flow.entity.enums.PaymentStatus;
 import com.example.order_flow.exceptions.OrderNotFoundException;
 import com.example.order_flow.exceptions.PayOrderFailException;
-import com.example.order_flow.repository.PaymentRepository;
+import com.example.order_flow.repository.orderflow.PaymentRepository;
 import com.example.order_flow.service.OnlinePaymentService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

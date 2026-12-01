@@ -1,8 +1,8 @@
 package com.example.order_flow.order.integration;
 
 import com.example.order_flow.exceptions.OrderNotFoundException;
-import com.example.order_flow.repository.OrderItemRepository;
-import com.example.order_flow.repository.OrderRepository;
+import com.example.order_flow.repository.orderflow.OrderItemRepository;
+import com.example.order_flow.repository.orderflow.OrderRepository;
 import com.example.order_flow.service.OrderService;
 import com.example.order_flow.utils.records.OrderResultById;
 import org.junit.jupiter.api.Test;

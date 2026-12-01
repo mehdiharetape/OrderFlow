@@ -2,7 +2,7 @@ package com.example.order_flow.inventory.unit;
 
 import com.example.order_flow.dto.inventory.InventoryDetailResponseDto;
 import com.example.order_flow.entity.Inventory;
-import com.example.order_flow.repository.InventoryRepository;
+import com.example.order_flow.repository.orderflow.InventoryRepository;
 import com.example.order_flow.service.InventoryService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -11,9 +11,9 @@ import com.example.order_flow.exceptions.IllegalOrNullArgumentException;
 import com.example.order_flow.exceptions.PaymentNotFoundException;
 import com.example.order_flow.exceptions.RefundException;
 import com.example.order_flow.mapper.RefundMapper;
-import com.example.order_flow.repository.PaymentRepository;
-import com.example.order_flow.repository.RefundRepository;
-import com.example.order_flow.mockpayment.MockPaymentGateway;
+import com.example.order_flow.repository.orderflow.PaymentRepository;
+import com.example.order_flow.repository.orderflow.RefundRepository;
+import com.example.order_flow.service.gateway.PaymentGatewayService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,16 +27,17 @@ import java.util.Optional;
 public class RefundPayService {
     private final RefundRepository refundRepository;
     private final PaymentRepository paymentRepository;
-    private final MockPaymentGateway paymentGateway;
+    private final PaymentGatewayService paymentGatewayService;
     private final Clock clock;
 
     @Autowired
     public RefundPayService(RefundRepository refundRepository,
                             PaymentRepository paymentRepository,
-            MockPaymentGateway paymentGateway,Clock clock){
+                            PaymentGatewayService paymentGatewayService,
+                            Clock clock){
         this.refundRepository = refundRepository;
         this.paymentRepository = paymentRepository;
-        this.paymentGateway = paymentGateway;
+        this.paymentGatewayService = paymentGatewayService;
         this.clock = clock;
     }
 
@@ -85,13 +86,13 @@ public class RefundPayService {
             throw new RefundException("Refund is not pending");
 
         RefundGatewayResultDto refundResult =
-                paymentGateway.refund(transactionReference);
+                paymentGatewayService.refund(transactionReference);
 
         refundPaymentResult(refundId ,refundResult);
     }
 
     //refund pay result
-    public void refundPaymentResult(Integer refundId ,RefundGatewayResultDto dto){
+    public void refundPaymentResult(Integer refundId ,RefundGatewayResultDto dto) {
 
         if(dto == null || refundId == null || refundId < 8000)
             throw new RefundException("Invalid refund result!");
@@ -152,7 +153,7 @@ public class RefundPayService {
             throw new RefundException("Refund could not be prepared for retry!");
 
         RefundGatewayResultDto refundResult =
-                paymentGateway.refund(payment.getTransactionReference());
+                paymentGatewayService.refund(payment.getTransactionReference());
 
         refundPaymentResult(refundId ,refundResult);
     }

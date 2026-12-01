@@ -6,11 +6,11 @@ import com.example.order_flow.entity.enums.OrderStatus;
 import com.example.order_flow.exceptions.IllegalOrNullArgumentException;
 import com.example.order_flow.exceptions.OrderNotFoundException;
 import com.example.order_flow.exceptions.PayOrderFailException;
-import com.example.order_flow.mockpayment.MockPaymentGateway;
-import com.example.order_flow.repository.OrderRepository;
-import com.example.order_flow.repository.PaymentRepository;
+import com.example.order_flow.repository.orderflow.OrderRepository;
+import com.example.order_flow.repository.orderflow.PaymentRepository;
 import com.example.order_flow.service.OnlinePaymentService;
 import com.example.order_flow.service.RefundPayService;
+import com.example.order_flow.service.gateway.PaymentGatewayService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,7 +38,7 @@ public class CreatePayOrderUnitTests {
     @Mock
     private RefundPayService refundPayService;
     @Mock
-    private MockPaymentGateway mockPaymentGateway;
+    private PaymentGatewayService paymentGatewayService;
 
     private OnlinePaymentService paymentService;
     private Clock clock = Clock.fixed(
@@ -49,7 +49,7 @@ public class CreatePayOrderUnitTests {
     @BeforeEach
     void setUp(){
         paymentService = new OnlinePaymentService(paymentRepository,
-                orderRepository,refundPayService,mockPaymentGateway,clock);
+                orderRepository,refundPayService, paymentGatewayService,clock);
     }
 
     @Test

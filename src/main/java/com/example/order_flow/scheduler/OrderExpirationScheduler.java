@@ -1,8 +1,7 @@
 package com.example.order_flow.scheduler;
 
-import com.example.order_flow.repository.OrderRepository;
+import com.example.order_flow.repository.orderflow.OrderRepository;
 import com.example.order_flow.service.OrderService;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -25,7 +24,7 @@ public class OrderExpirationScheduler {
         this.orderRepository = orderRepository;
     }
 
-    @Scheduled(fixedDelay = 60000)
+    //@Scheduled(fixedDelay = 60000)
     public void expireOrders(){
         List<Integer> expires = orderRepository.findAllExpiredOrder();
 

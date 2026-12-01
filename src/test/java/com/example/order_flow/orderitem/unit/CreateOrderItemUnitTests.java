@@ -1,17 +1,15 @@
 package com.example.order_flow.orderitem.unit;
 
 import com.example.order_flow.dto.order.OrderItemRequestDto;
-import com.example.order_flow.dto.order.OrderItemResponseDto;
 import com.example.order_flow.entity.OrderItem;
 import com.example.order_flow.entity.Product;
-import com.example.order_flow.entity.enums.ProductStatus;
 import com.example.order_flow.exceptions.IllegalOrNullArgumentException;
 import com.example.order_flow.exceptions.InvalidOrderItemException;
 import com.example.order_flow.exceptions.OrderNotFoundException;
 import com.example.order_flow.exceptions.ProductNotFoundException;
-import com.example.order_flow.repository.OrderItemRepository;
-import com.example.order_flow.repository.OrderRepository;
-import com.example.order_flow.repository.ProductRepository;
+import com.example.order_flow.repository.orderflow.OrderItemRepository;
+import com.example.order_flow.repository.orderflow.OrderRepository;
+import com.example.order_flow.repository.orderflow.ProductRepository;
 import com.example.order_flow.service.OrderItemService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

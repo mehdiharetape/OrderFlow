@@ -2,8 +2,8 @@ package com.example.order_flow.order.integration;
 
 import com.example.order_flow.dto.inventory.ReservationChangeDto;
 import com.example.order_flow.dto.order.OrderItemRequestDto;
-import com.example.order_flow.repository.InventoryMovementRepository;
-import com.example.order_flow.repository.InventoryRepository;
+import com.example.order_flow.repository.orderflow.InventoryMovementRepository;
+import com.example.order_flow.repository.orderflow.InventoryRepository;
 import com.example.order_flow.service.InventoryService;
 import com.example.order_flow.service.OrderService;
 import org.junit.jupiter.api.Test;

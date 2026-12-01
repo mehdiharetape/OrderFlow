@@ -5,7 +5,7 @@ import com.example.order_flow.entity.enums.ProductStatus;
 import com.example.order_flow.exceptions.IllegalOrNullArgumentException;
 import com.example.order_flow.exceptions.ProductNotFoundException;
 import com.example.order_flow.exceptions.UpdateProductFailException;
-import com.example.order_flow.repository.ProductRepository;
+import com.example.order_flow.repository.orderflow.ProductRepository;
 import com.example.order_flow.service.ProductService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -2,7 +2,7 @@ package com.example.order_flow.refund.integration;
 
 import com.example.order_flow.entity.Refund;
 import com.example.order_flow.entity.enums.RefundStatus;
-import com.example.order_flow.repository.RefundRepository;
+import com.example.order_flow.repository.orderflow.RefundRepository;
 import com.example.order_flow.service.RefundPayService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

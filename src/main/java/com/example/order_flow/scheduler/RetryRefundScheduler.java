@@ -1,10 +1,8 @@
 package com.example.order_flow.scheduler;
 
-import com.example.order_flow.entity.Refund;
-import com.example.order_flow.repository.RefundRepository;
+import com.example.order_flow.repository.orderflow.RefundRepository;
 import com.example.order_flow.service.RefundPayService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import org.slf4j.Logger;

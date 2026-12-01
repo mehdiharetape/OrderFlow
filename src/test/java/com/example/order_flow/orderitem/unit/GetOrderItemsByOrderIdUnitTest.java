@@ -3,7 +3,7 @@ package com.example.order_flow.orderitem.unit;
 import com.example.order_flow.dto.order.OrderItemResponseDto;
 import com.example.order_flow.entity.OrderItem;
 import com.example.order_flow.exceptions.IllegalOrNullArgumentException;
-import com.example.order_flow.repository.OrderItemRepository;
+import com.example.order_flow.repository.orderflow.OrderItemRepository;
 import com.example.order_flow.service.OrderItemService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

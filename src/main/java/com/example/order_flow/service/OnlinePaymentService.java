@@ -9,9 +9,9 @@ import com.example.order_flow.entity.enums.PaymentStatus;
 import com.example.order_flow.entity.enums.RefundStatus;
 import com.example.order_flow.exceptions.*;
 import com.example.order_flow.mapper.PaymentMapper;
-import com.example.order_flow.mockpayment.MockPaymentGateway;
-import com.example.order_flow.repository.OrderRepository;
-import com.example.order_flow.repository.PaymentRepository;
+import com.example.order_flow.repository.orderflow.OrderRepository;
+import com.example.order_flow.repository.orderflow.PaymentRepository;
+import com.example.order_flow.service.gateway.PaymentGatewayService;
 import com.example.order_flow.service.interfaces.PaymentService;
 import com.example.order_flow.validation.OrderValidation;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,20 +28,20 @@ public class OnlinePaymentService implements PaymentService {
     private final PaymentRepository paymentRepository;
     private final OrderRepository orderRepository;
     private final RefundPayService refundPayService;
-    private final MockPaymentGateway mockPaymentGateway;
+    private final PaymentGatewayService paymentGatewayService;
     private final Clock clock;
 
     @Autowired
     public OnlinePaymentService(PaymentRepository paymentRepository,
                                 OrderRepository orderRepository,
                                 RefundPayService refundPayService,
-                                MockPaymentGateway mockPaymentGateway,
+                                PaymentGatewayService paymentGatewayService,
                                 Clock clock)
     {
         this.paymentRepository = paymentRepository;
         this.orderRepository = orderRepository;
         this.refundPayService = refundPayService;
-        this.mockPaymentGateway = mockPaymentGateway;
+        this.paymentGatewayService = paymentGatewayService;
         this.clock = clock;
     }
 
@@ -54,7 +54,7 @@ public class OnlinePaymentService implements PaymentService {
         BigDecimal paymentAmount = paymentRepository.findAmountById(paymentId);
 
         PaymentGatewayResultDto gatewayResult =
-                mockPaymentGateway.payment(requestDto.getCardNumber(), paymentAmount);
+                paymentGatewayService.payment(requestDto.getCardNumber(), paymentAmount);
 
         return processPaymentResult(paymentId, gatewayResult);
     }
