@@ -10,16 +10,14 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
 import java.sql.Timestamp;
-import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Optional;
 
 @Repository
-public class PaymentRepository {
+public class PaymentGatewayRepository {
     private final JdbcTemplate jdbc;
 
     @Autowired
-    public PaymentRepository(
+    public PaymentGatewayRepository(
             @Qualifier("mockGatewayJdbcTemplate") JdbcTemplate jdbc)
     {
         this.jdbc = jdbc;

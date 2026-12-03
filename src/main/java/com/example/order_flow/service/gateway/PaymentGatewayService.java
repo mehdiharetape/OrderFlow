@@ -12,8 +12,8 @@ import com.example.order_flow.entity.gateway.MockRefundTransaction;
 import com.example.order_flow.exceptions.PayGatewayExceptions;
 import com.example.order_flow.properties.MockGatewayProperties;
 import com.example.order_flow.repository.gateway.BankAccountRepository;
-import com.example.order_flow.repository.gateway.PaymentRepository;
-import com.example.order_flow.repository.gateway.RefundRepository;
+import com.example.order_flow.repository.gateway.PaymentGatewayRepository;
+import com.example.order_flow.repository.gateway.RefundGatewayRepository;
 import com.example.order_flow.service.interfaces.GatewayService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -28,21 +28,21 @@ import java.util.UUID;
     public class PaymentGatewayService implements GatewayService {
 
         private final BankAccountRepository accountRepository;
-        private final PaymentRepository paymentRepository;
-        private final RefundRepository refundRepository;
+        private final PaymentGatewayRepository paymentGatewayRepository;
+        private final RefundGatewayRepository refundGatewayRepository;
         private final MockGatewayProperties gatewayConfiguration;
         private final Clock clock;
 
         @Autowired
         public PaymentGatewayService(BankAccountRepository accountRepository,
-                                     PaymentRepository paymentRepository,
-                                     RefundRepository refundRepository,
+                                     PaymentGatewayRepository paymentGatewayRepository,
+                                     RefundGatewayRepository refundGatewayRepository,
                                      MockGatewayProperties gatewayConfiguration,
                                      Clock clock)
         {
             this.accountRepository = accountRepository;
-            this.paymentRepository = paymentRepository;
-            this.refundRepository = refundRepository;
+            this.paymentGatewayRepository = paymentGatewayRepository;
+            this.refundGatewayRepository = refundGatewayRepository;
             this.gatewayConfiguration = gatewayConfiguration;
             this.clock = clock;
         }
@@ -64,8 +64,8 @@ import java.util.UUID;
                 throw new PayGatewayExceptions("amount is invalid!");
 
             MockBankAccount account = accountRepository.findByCardNumber(cardNumber)
-                    .orElseThrow(() ->
-                            new PayGatewayExceptions("Account not found for this card number!"));
+                    .orElseThrow(() -> new
+                            PayGatewayExceptions("Account not found for this card number!"));
 
             if (!account.isEnabled()) {
                 transactionReference = "PAYMENT-FAILED-" + UUID.randomUUID();
@@ -73,7 +73,7 @@ import java.util.UUID;
                 transaction = new MockPaymentTransaction(account.getAccountId(),
                         amount, transactionReference, createdAt,
                         TransactionType.PAYMENT, TransactionStatus.FAILED);
-                result = paymentRepository.savePaymentTransaction(transaction);
+                result = paymentGatewayRepository.savePaymentTransaction(transaction);
 
                 if (result != 1)
                     throw new PayGatewayExceptions("Can't save payment transaction");
@@ -89,9 +89,10 @@ import java.util.UUID;
                 transaction = new MockPaymentTransaction(account.getAccountId(),
                         amount, transactionReference, createdAt,
                         TransactionType.PAYMENT, TransactionStatus.FAILED);
-                result = paymentRepository.savePaymentTransaction(transaction);
+                result = paymentGatewayRepository.savePaymentTransaction(transaction);
                 if (result != 1)
-                    throw new PayGatewayExceptions("Can't save payment transaction");
+                    throw new PayGatewayExceptions("Can't save payment transaction for" +
+                            " not enough balance");
 
                 return createPayResult(transactionReference, PaymentGatewayStatus.FAILED,
                         account.getCardNumber(), createdAt, amount);
@@ -107,9 +108,9 @@ import java.util.UUID;
             transaction = new MockPaymentTransaction(account.getAccountId(),
                     amount, transactionReference, createdAt,
                     TransactionType.PAYMENT, TransactionStatus.SUCCESS);
-            result = paymentRepository.savePaymentTransaction(transaction);
+            result = paymentGatewayRepository.savePaymentTransaction(transaction);
             if (result != 1)
-                throw new PayGatewayExceptions("Can't save payment transaction");
+                throw new PayGatewayExceptions("Can't save payment transaction for successful payment");
 
             return createPayResult(transactionReference, PaymentGatewayStatus.SUCCESS,
                     account.getCardNumber(), createdAt, amount);
@@ -131,7 +132,7 @@ import java.util.UUID;
                 throw new PayGatewayExceptions("Transaction can't be empty to refund!");
 
             MockPaymentTransaction payTransaction =
-                    paymentRepository.findByReference(paymentTransactionReference)
+                    paymentGatewayRepository.findByReference(paymentTransactionReference)
                             .orElseThrow(() ->
                                     new PayGatewayExceptions("No Transaction for this reference"));
 
@@ -141,7 +142,7 @@ import java.util.UUID;
                     .orElseThrow(() -> new PayGatewayExceptions("No account for this account id"));
 
             boolean alreadyRefund =
-                    refundRepository.exitSuccessfulRefund(paymentTransactionReference);
+                    refundGatewayRepository.exitSuccessfulRefund(paymentTransactionReference);
             if(alreadyRefund){
                 createdAt = LocalDateTime.now(clock);
                 refundReference = "REFUND-FAILED-" + UUID.randomUUID();
@@ -152,7 +153,7 @@ import java.util.UUID;
                     throw new PayGatewayExceptions("Can't save refund transaction");
 
                 return createRefundResult(refundReference, RefundGatewayStatus.FAILED,
-                        createdAt, payTransaction.getAmount());
+                        createdAt,account.getCardNumber(), payTransaction.getAmount());
             }
 
             if(payTransaction.getTransactionStatus() != TransactionStatus.SUCCESS
@@ -164,10 +165,10 @@ import java.util.UUID;
                 result = saveFailedRefund(account.getAccountId(), payTransaction.getAmount(),
                         paymentTransactionReference, refundReference, createdAt);
                 if (result != 1)
-                    throw new PayGatewayExceptions("Can't save refund transaction");
+                    throw new PayGatewayExceptions("Can't save refund transaction!");
 
                 return createRefundResult(refundReference, RefundGatewayStatus.FAILED,
-                        createdAt, payTransaction.getAmount());
+                        createdAt,account.getCardNumber(), payTransaction.getAmount());
             }
 
             if (payTransaction.getAmount().compareTo(BigDecimal.ZERO) <= 0)
@@ -177,10 +178,10 @@ import java.util.UUID;
                 result = saveFailedRefund(account.getAccountId(), payTransaction.getAmount(),
                         paymentTransactionReference, refundReference, createdAt);
                 if (result != 1)
-                    throw new PayGatewayExceptions("Can't save refund transaction");
+                    throw new PayGatewayExceptions("Can't save refund transaction.");
 
                 return createRefundResult(refundReference, RefundGatewayStatus.FAILED,
-                        createdAt, payTransaction.getAmount());
+                        createdAt, account.getCardNumber(), payTransaction.getAmount());
             }
 
             int updated = accountRepository.increaseBalance(account.getAccountId(),
@@ -195,12 +196,12 @@ import java.util.UUID;
                     payTransaction.getAccountId(), payTransaction.getAmount(),
                     paymentTransactionReference,refundReference,
                     createdAt, TransactionType.REFUND, TransactionStatus.SUCCESS);
-            result = refundRepository.saveRefundTransaction(transaction);
+            result = refundGatewayRepository.saveRefundTransaction(transaction);
             if (result != 1)
                 throw new PayGatewayExceptions("Can't save refund transaction");
 
             return createRefundResult(refundReference, RefundGatewayStatus.SUCCESS,
-                    createdAt, payTransaction.getAmount());
+                    createdAt,account.getCardNumber(), payTransaction.getAmount());
         }
 
 
@@ -223,12 +224,14 @@ import java.util.UUID;
     private RefundGatewayResultDto createRefundResult(String transactionReference,
                                                       RefundGatewayStatus status,
                                                       LocalDateTime createdAt,
+                                                      String cardNumber,
                                                       BigDecimal amount)
     {
         RefundGatewayResultDto resultDto = new RefundGatewayResultDto();
         resultDto.setTransactionReference(transactionReference);
         resultDto.setPaymentStatus(status);
         resultDto.setCreatedAt(createdAt);
+        resultDto.setCardNumber(cardNumber);
         resultDto.setAmount(amount);
 
         return resultDto;
@@ -243,6 +246,6 @@ import java.util.UUID;
                 paymentReference,refundReference,
                 createdAt, TransactionType.REFUND, TransactionStatus.FAILED);
 
-        return refundRepository.saveRefundTransaction(transaction);
+        return refundGatewayRepository.saveRefundTransaction(transaction);
     }
 }
