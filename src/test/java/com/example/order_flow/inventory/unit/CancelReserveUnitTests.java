@@ -6,7 +6,6 @@ import com.example.order_flow.entity.Inventory;
 import com.example.order_flow.entity.enums.MovementReason;
 import com.example.order_flow.exceptions.IllegalOrNullArgumentException;
 import com.example.order_flow.exceptions.InvalidReservationAmountException;
-import com.example.order_flow.exceptions.InventoryFailException;
 import com.example.order_flow.exceptions.InventoryNotFoundForProductException;
 import com.example.order_flow.repository.orderflow.InventoryRepository;
 import com.example.order_flow.repository.orderflow.ProductRepository;

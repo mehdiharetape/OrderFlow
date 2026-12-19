@@ -5,7 +5,6 @@ import com.example.order_flow.entity.Product;
 import com.example.order_flow.entity.enums.ProductStatus;
 import com.example.order_flow.repository.orderflow.InventoryRepository;
 import com.example.order_flow.repository.orderflow.ProductRepository;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

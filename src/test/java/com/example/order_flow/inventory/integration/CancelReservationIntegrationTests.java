@@ -11,7 +11,6 @@ import com.example.order_flow.entity.enums.ProductStatus;
 import com.example.order_flow.exceptions.InvalidReservationAmountException;
 import com.example.order_flow.repository.orderflow.*;
 import com.example.order_flow.service.InventoryService;
-import com.example.order_flow.service.OrderService;
 import com.example.order_flow.utils.records.InventoryResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,8 +40,6 @@ public class CancelReservationIntegrationTests {
     private InventoryService inventoryService;
     @Autowired
     private InventoryMovementRepository movementRepository;
-    @Autowired
-    private OrderService orderService;
 
     private Integer productId;
     private Integer orderId;

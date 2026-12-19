@@ -9,7 +9,6 @@ import com.example.order_flow.entity.enums.MovementReason;
 import com.example.order_flow.entity.enums.OrderStatus;
 import com.example.order_flow.entity.enums.ProductStatus;
 import com.example.order_flow.exceptions.InvalidReservationAmountException;
-import com.example.order_flow.exceptions.InventoryNotFoundForProductException;
 import com.example.order_flow.repository.orderflow.InventoryMovementRepository;
 import com.example.order_flow.repository.orderflow.InventoryRepository;
 import com.example.order_flow.repository.orderflow.OrderRepository;
@@ -26,7 +25,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.stream.StreamSupport;
 
 import static org.junit.jupiter.api.Assertions.*;

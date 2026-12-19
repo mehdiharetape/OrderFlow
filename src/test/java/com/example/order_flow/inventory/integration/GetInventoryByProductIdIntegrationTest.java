@@ -1,15 +1,10 @@
 package com.example.order_flow.inventory.integration;
 
-import com.example.order_flow.dto.inventory.InventoryDetailResponseDto;
 import com.example.order_flow.entity.Inventory;
 import com.example.order_flow.entity.Product;
 import com.example.order_flow.entity.enums.ProductStatus;
-import com.example.order_flow.exceptions.InventoryNotFoundException;
-import com.example.order_flow.exceptions.InventoryNotFoundForProductException;
-import com.example.order_flow.exceptions.ProductNotFoundException;
 import com.example.order_flow.repository.orderflow.InventoryRepository;
 import com.example.order_flow.repository.orderflow.ProductRepository;
-import com.example.order_flow.service.InventoryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 
-import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;

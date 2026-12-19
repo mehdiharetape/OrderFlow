@@ -2,7 +2,6 @@ package com.example.order_flow.inventory.integration;
 
 import com.example.order_flow.dto.inventory.CreateInventoryDto;
 import com.example.order_flow.dto.movement.CreateMovementDto;
-import com.example.order_flow.entity.Inventory;
 import com.example.order_flow.entity.InventoryMovement;
 import com.example.order_flow.entity.Product;
 import com.example.order_flow.entity.enums.ProductStatus;
@@ -12,7 +11,6 @@ import com.example.order_flow.repository.orderflow.ProductRepository;
 import com.example.order_flow.service.InventoryMovementService;
 import com.example.order_flow.service.InventoryService;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

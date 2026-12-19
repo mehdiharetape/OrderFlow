@@ -1,19 +1,13 @@
 package com.example.order_flow.inventory.integration;
 
 import com.example.order_flow.dto.inventory.CreateInventoryDto;
-import com.example.order_flow.entity.Inventory;
 import com.example.order_flow.entity.InventoryMovement;
 import com.example.order_flow.entity.Product;
 import com.example.order_flow.entity.enums.MovementReason;
 import com.example.order_flow.entity.enums.ProductStatus;
-import com.example.order_flow.exceptions.InventoryProductExistException;
-import com.example.order_flow.exceptions.ProductNotFoundException;
 import com.example.order_flow.repository.orderflow.InventoryMovementRepository;
 import com.example.order_flow.repository.orderflow.InventoryRepository;
 import com.example.order_flow.repository.orderflow.ProductRepository;
-import com.example.order_flow.service.InventoryMovementService;
-import com.example.order_flow.service.InventoryService;
-import com.example.order_flow.utils.records.InventoryResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,12 +25,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.StreamSupport;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-//@ActiveProfiles("test")
 @Transactional
 public class CreateInventoryIntegrationTest {
 

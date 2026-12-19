@@ -4,7 +4,6 @@ import com.example.order_flow.controller.InventoryController;
 import com.example.order_flow.dto.inventory.ChangeTotalQuantityDto;
 import com.example.order_flow.exceptions.InvalidQuantityChangeException;
 import com.example.order_flow.exceptions.InventoryNotFoundForProductException;
-import com.example.order_flow.service.InventoryMovementService;
 import com.example.order_flow.service.InventoryService;
 import com.example.order_flow.utils.records.InventoryResult;
 import org.junit.jupiter.api.Test;
