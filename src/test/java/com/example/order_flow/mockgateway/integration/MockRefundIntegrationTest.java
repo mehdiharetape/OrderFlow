@@ -78,7 +78,7 @@ public class MockRefundIntegrationTest {
         assertEquals(result.getTransactionReference(),
                 refundTransaction.getRefundTransactionReference());
 
-        assertEquals(RefundGatewayStatus.SUCCESS, result.getRefundGatewayStatus());
+        assertEquals(RefundGatewayStatus.SUCCESS, result.getStatus());
         assertEquals(result.getCardNumber(), mockBankAccount.getCardNumber());
         assertNotNull(result.getCreatedAt());
         assertEquals(0, result.getAmount().compareTo(refundTransaction.getAmount()));
@@ -131,7 +131,7 @@ public class MockRefundIntegrationTest {
         assertEquals(result.getTransactionReference(),
                 refundTransaction.getRefundTransactionReference());
 
-        assertEquals(RefundGatewayStatus.FAILED, result.getRefundGatewayStatus());
+        assertEquals(RefundGatewayStatus.FAILED, result.getStatus());
         assertEquals(result.getCardNumber(), mockBankAccount.getCardNumber());
         assertNotNull(result.getCreatedAt());
         assertEquals(0, result.getAmount().compareTo(refundTransaction.getAmount()));
@@ -184,7 +184,7 @@ public class MockRefundIntegrationTest {
         assertEquals(result.getTransactionReference(),
                 refundTransaction.getRefundTransactionReference());
 
-        assertEquals(RefundGatewayStatus.FAILED, result.getRefundGatewayStatus());
+        assertEquals(RefundGatewayStatus.FAILED, result.getStatus());
         assertEquals(result.getCardNumber(), mockBankAccount.getCardNumber());
         assertNotNull(result.getCreatedAt());
         assertEquals(0, result.getAmount().compareTo(refundTransaction.getAmount()));

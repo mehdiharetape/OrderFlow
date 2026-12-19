@@ -18,7 +18,12 @@ public interface OrderRepository
     List<Integer> findAllExpiredOrder();
 
     @Modifying
-    @Query("UPDATE `order` SET status = :orderStatus WHERE order_id = :orderId AND" +
+    @Query("UPDATE `order` SET status = 'CANCELED' WHERE order_id = :orderId AND" +
             " status = 'PENDING_PAYMENT';")
-    int changeOrderStatus(Integer orderId, OrderStatus orderStatus);
+    int cancelOrder(Integer orderId);
+
+    @Modifying
+    @Query("UPDATE `order` SET status = 'EXPIRED' WHERE order_id = :orderId AND" +
+            " status = 'PENDING_PAYMENT';")
+    int expireOrder(Integer orderId);
 }

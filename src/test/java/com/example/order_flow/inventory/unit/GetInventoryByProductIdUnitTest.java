@@ -1,7 +1,6 @@
 package com.example.order_flow.inventory.unit;
 
 import com.example.order_flow.entity.Inventory;
-import com.example.order_flow.exceptions.IllegalOrNullArgumentException;
 import com.example.order_flow.exceptions.InventoryNotFoundForProductException;
 import com.example.order_flow.exceptions.ProductNotFoundException;
 import com.example.order_flow.repository.orderflow.InventoryRepository;
@@ -28,7 +27,7 @@ public class GetInventoryByProductIdUnitTest {
     private InventoryService service;
 
     @Test
-    public void getInventoryByProductIdHappyFlow(){
+    void getInventoryByProductIdHappyFlow(){
         Integer id = 2008;
         Integer pid = 1002;
         Inventory inventory = new Inventory(id);
@@ -49,20 +48,8 @@ public class GetInventoryByProductIdUnitTest {
         assertEquals(7, result.getAvailable());
     }
 
-    @Test //null productId
-    public void nullProductIdGetInventoryTest(){
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> service.getInventoryByProductId(null));
-    }
-
-    @Test //invalid productId
-    public void invalidProductIdGetInventoryTest(){
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> service.getInventoryByProductId(999));
-    }
-
-    @Test //product not found
-    public void notFoundedProductIdGetInventoryTest(){
+    @Test
+    void productNotExistsForThisProductId(){
         Integer pid = 2200;
         given(productRepository.existsById(pid))
                 .willReturn(false);
@@ -72,7 +59,7 @@ public class GetInventoryByProductIdUnitTest {
     }
 
     @Test
-    public void inventoryNotFoundTest(){
+    void inventoryNotFoundForThisProduct(){
         Integer pid = 1002;
 
         given(productRepository.existsById(pid)).willReturn(true);

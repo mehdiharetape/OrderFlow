@@ -1,15 +1,25 @@
 package com.example.order_flow.entity.gateway;
 
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
+
 import java.math.BigDecimal;
 
+@Table("mock_bank_account")
+@Getter
+@Setter
+@NoArgsConstructor
 public class MockBankAccount {
+
+    @Id
     private Integer accountId;
     private Integer customerId;
     private String cardNumber;
     private BigDecimal balance;
     private boolean enabled;
-
-    public MockBankAccount(){}
 
     public MockBankAccount(Integer accountId, Integer customerId,
                            String cardNumber, BigDecimal balance, boolean enabled)
@@ -21,46 +31,4 @@ public class MockBankAccount {
         this.enabled = enabled;
     }
 
-    //getters
-    public Integer getAccountId() {
-        return accountId;
-    }
-
-    public Integer getCustomerId() {
-        return customerId;
-    }
-
-    public String getCardNumber() {
-        return cardNumber;
-    }
-
-    public BigDecimal getBalance() {
-        return balance;
-    }
-
-    public boolean isEnabled() {
-        return enabled;
-    }
-
-    //setters
-
-    public void setAccountId(Integer accountId) {
-        this.accountId = accountId;
-    }
-
-    public void setCustomerId(Integer customerId) {
-        this.customerId = customerId;
-    }
-
-    public void setCardNumber(String cardNumber) {
-        this.cardNumber = cardNumber;
-    }
-
-    public void setBalance(BigDecimal balance) {
-        this.balance = balance;
-    }
-
-    public void setEnabled(boolean enabled) {
-        this.enabled = enabled;
-    }
 }

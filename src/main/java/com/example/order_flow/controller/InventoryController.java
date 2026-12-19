@@ -5,14 +5,19 @@ import com.example.order_flow.dto.inventory.CreateInventoryDto;
 import com.example.order_flow.dto.inventory.InventoryDetailResponseDto;
 import com.example.order_flow.service.InventoryService;
 import com.example.order_flow.utils.records.InventoryResult;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
+@Validated
 public class InventoryController {
     private final InventoryService inventoryService;
 
@@ -23,48 +28,56 @@ public class InventoryController {
 
     @PostMapping("/inventory")
     public ResponseEntity<String> createInventory(
-            @RequestBody CreateInventoryDto createDto)
+            @Valid @RequestBody CreateInventoryDto createDto)
     {
         InventoryResult result = inventoryService.createInventory(createDto);
-        return ResponseEntity.status(HttpStatus.OK)
-                .body("inventory with id '" + result.inventory() +"' and " +
-                        "inventory movement with id '" + result.inventoryMovement() +
-                        "' created!");
+
+        String message = (result.inventoryMovement() == null)
+                ? "inventory created with id '"+ result.inventory()
+                + "' and with no inventory movement!"
+                : "inventory with id '" + result.inventory() +"' and " +
+                "inventory movement with id '" + result.inventoryMovement() + "' created!";
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(message);
     }
 
     @GetMapping("/inventory/{inventoryId}")
     public ResponseEntity<InventoryDetailResponseDto> getInventoryById(
-            @PathVariable Integer inventoryId)
+            @PathVariable
+            @Min(value = 2000, message = "Invalid Inventory Id.")
+            Integer inventoryId)
     {
         var result = inventoryService.getInventoryById(inventoryId);
-        return ResponseEntity.status(HttpStatus.FOUND)
+        return ResponseEntity.status(HttpStatus.OK)
                 .body(result);
     }
 
     @GetMapping("/inventory")
     public ResponseEntity<List<InventoryDetailResponseDto>> getAllInventories(){
         var result = inventoryService.getAllInventories();
-        return ResponseEntity.status(HttpStatus.FOUND)
+        return ResponseEntity.status(HttpStatus.OK)
                 .body(result);
     }
 
     @GetMapping("/inventory/{productId}/product")
     public ResponseEntity<InventoryDetailResponseDto> getInventoryByProductId(
-            @PathVariable Integer productId)
+            @PathVariable
+            @Min(value = 1000, message = "Invalid Product Id.")
+            Integer productId)
     {
         var result = inventoryService.getInventoryByProductId(productId);
-        return ResponseEntity.status(HttpStatus.FOUND)
+        return ResponseEntity.status(HttpStatus.OK)
                 .body(result);
     }
 
-    @PatchMapping("/inventory/{productId}/quantity")
+    @PatchMapping("/inventory/product")
     public ResponseEntity<String> changeTotalQuantity(
-            @PathVariable Integer productId,
-            @RequestBody ChangeTotalQuantityDto dto)
+            @RequestBody @Valid ChangeTotalQuantityDto dto)
     {
-        var result = inventoryService.changeTotalQuantity(productId, dto);
+        var result = inventoryService.changeTotalQuantity(dto);
         return ResponseEntity.status(HttpStatus.OK).
-                body("Inventory with product id '" + productId + "' changed by amount '"
+                body("Inventory with product id '" + dto.getProductId() + "' changed by amount '"
                 + dto.getAmount() + "' and movement '" +
                         result.inventoryMovement() + "' created.");
     }

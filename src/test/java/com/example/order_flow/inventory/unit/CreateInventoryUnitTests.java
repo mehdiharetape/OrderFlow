@@ -4,7 +4,7 @@ import com.example.order_flow.dto.inventory.CreateInventoryDto;
 import com.example.order_flow.dto.movement.CreateMovementDto;
 import com.example.order_flow.entity.Inventory;
 import com.example.order_flow.entity.InventoryMovement;
-import com.example.order_flow.exceptions.IllegalOrNullArgumentException;
+import com.example.order_flow.entity.enums.MovementReason;
 import com.example.order_flow.exceptions.InventoryProductExistException;
 import com.example.order_flow.exceptions.ProductNotFoundException;
 import com.example.order_flow.repository.orderflow.InventoryMovementRepository;
@@ -13,17 +13,25 @@ import com.example.order_flow.repository.orderflow.ProductRepository;
 import com.example.order_flow.service.InventoryMovementService;
 import com.example.order_flow.service.InventoryService;
 import com.example.order_flow.utils.records.InventoryResult;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -33,11 +41,11 @@ public class CreateInventoryUnitTests {
     @Mock
     private InventoryRepository inventoryRepository;
     @Mock
-    private InventoryMovementRepository movementRepository;
-    @Mock
     private ProductRepository productRepository;
     @Mock
     private InventoryMovementService movementService;
+
+    private final int PRODUCT_ID = 1001;
 
     private InventoryService service;
     private final Clock clock = Clock.fixed(
@@ -46,20 +54,20 @@ public class CreateInventoryUnitTests {
     );
 
     @BeforeEach
-    public void setUp(){
+    void setUp(){
         service = new InventoryService(inventoryRepository,
                 productRepository, movementService, clock);
     }
 
-    @Test //when total quantity > 0
-    public void createInitialInventoryHappyFlow(){
+    @Test
+    void createInitialInventoryHappyFlow(){
         //Arrange
         CreateInventoryDto dto = new CreateInventoryDto();
-        dto.setProductId(1001);
+        dto.setProductId(PRODUCT_ID);
         dto.setTotalQuantity(10);
 
-        when(productRepository.existsById(1001)).thenReturn(true);
-        when(inventoryRepository.existsByProductId(1001)).thenReturn(false);
+        when(productRepository.existsById(PRODUCT_ID)).thenReturn(true);
+        when(inventoryRepository.existsByProductId(PRODUCT_ID)).thenReturn(false);
 
         when(inventoryRepository.save(any(Inventory.class)))
                 .thenAnswer(invocation -> {
@@ -75,23 +83,35 @@ public class CreateInventoryUnitTests {
         InventoryResult result = service.createInventory(dto);
 
         //Assert
+        ArgumentCaptor<CreateMovementDto> captor = ArgumentCaptor
+                .forClass(CreateMovementDto.class);
+
+        verify(movementService).createInventoryMovement(captor.capture());
+        assertNull(captor.getValue().getOrderId());
+        assertEquals(PRODUCT_ID, captor.getValue().getProductId());
+        assertEquals(10, captor.getValue().getPhysicalChange());
+        assertEquals(0, captor.getValue().getReservedChange());
+        assertEquals(LocalDateTime.of(2026, 11, 1, 10, 0),
+                captor.getValue().getCreatedAt());
+        assertEquals(MovementReason.INITIAL_STOCK, captor.getValue().getReason());
+
         assertNotNull(result);
         assertEquals(2000, result.inventory());
         assertEquals(5000, result.inventoryMovement());
 
-        verify(productRepository).existsById(1001);
+        verify(productRepository).existsById(PRODUCT_ID);
         verify(inventoryRepository).save(any(Inventory.class));
     }
 
-    @Test //when total quantity=0
-    public void createInitialInventoryZeroTotalQuantityHappyFlow(){
+    @Test
+    void createInitialInventoryZeroTotalQuantityHappyFlow(){
         //Arrange
         CreateInventoryDto dto = new CreateInventoryDto();
-        dto.setProductId(1001);
+        dto.setProductId(PRODUCT_ID);
         dto.setTotalQuantity(0);
 
-        when(productRepository.existsById(1001)).thenReturn(true);
-        when(inventoryRepository.existsByProductId(1001)).thenReturn(false);
+        when(productRepository.existsById(PRODUCT_ID)).thenReturn(true);
+        when(inventoryRepository.existsByProductId(PRODUCT_ID)).thenReturn(false);
 
         when(inventoryRepository.save(any(Inventory.class)))
                 .thenAnswer(invocation -> {
@@ -107,57 +127,13 @@ public class CreateInventoryUnitTests {
         assertEquals(2000, result.inventory());
         assertNull(result.inventoryMovement());
 
-        verify(productRepository).existsById(1001);
+        verify(productRepository).existsById(PRODUCT_ID);
         verify(inventoryRepository).save(any(Inventory.class));
+        verify(movementService, never()).createInventoryMovement(any(CreateMovementDto.class));
     }
 
-    @Test //negative product id
-    public void negativeProductIdTest(){
-        //Arrange
-        CreateInventoryDto dto = new CreateInventoryDto();
-        dto.setProductId(-1);
-        dto.setTotalQuantity(10);
-
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> service.createInventory(dto));
-
-        verify(productRepository, never()).existsById(1001);
-        verify(inventoryRepository, never()).save(any(Inventory.class));
-        verify(movementRepository, never()).save(any(InventoryMovement.class));
-    }
-
-    @Test //invalid product id
-    public void invalidProductIdTest(){
-        //Arrange
-        CreateInventoryDto dto = new CreateInventoryDto();
-        dto.setProductId(999);
-        dto.setTotalQuantity(10);
-
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> service.createInventory(dto));
-
-        verify(productRepository, never()).existsById(1001);
-        verify(inventoryRepository, never()).save(any(Inventory.class));
-        verify(movementRepository, never()).save(any(InventoryMovement.class));
-    }
-
-    @Test //negative product id
-    public void negativeTotalQuantityTest(){
-        //Arrange
-        CreateInventoryDto dto = new CreateInventoryDto();
-        dto.setProductId(1001);
-        dto.setTotalQuantity(-1);
-
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> service.createInventory(dto));
-
-        verify(productRepository, never()).existsById(1001);
-        verify(inventoryRepository, never()).save(any(Inventory.class));
-        verify(movementRepository, never()).save(any(InventoryMovement.class));
-    }
-
-    @Test //product id is valid but not found
-    public void productNotFoundTest(){
+    @Test
+    void productNotFoundTest(){
         //Arrange
         CreateInventoryDto dto = new CreateInventoryDto();
         dto.setProductId(99999);
@@ -170,26 +146,26 @@ public class CreateInventoryUnitTests {
 
         verify(productRepository).existsById(99999);
         verify(inventoryRepository, never()).save(any(Inventory.class));
-        verify(movementRepository, never()).save(any(InventoryMovement.class));
+        verify(movementService, never()).createInventoryMovement(any(CreateMovementDto.class));
     }
 
-    @Test //repetitive product id
-    public void repetitiveProductIdTest(){
+    @Test
+    void repetitiveProductIdTest(){
         //Arrange
         CreateInventoryDto dto = new CreateInventoryDto();
-        dto.setProductId(1001);
+        dto.setProductId(PRODUCT_ID);
         dto.setTotalQuantity(10);
 
-        when(productRepository.existsById(1001)).thenReturn(true);
-        when(inventoryRepository.existsByProductId(1001)).thenReturn(true);
+        when(productRepository.existsById(PRODUCT_ID)).thenReturn(true);
+        when(inventoryRepository.existsByProductId(PRODUCT_ID)).thenReturn(true);
 
         //Act
         assertThrows(InventoryProductExistException.class,
                 () -> service.createInventory(dto));
 
 
-        verify(productRepository).existsById(1001);
+        verify(productRepository).existsById(PRODUCT_ID);
         verify(inventoryRepository, never()).save(any(Inventory.class));
-        verify(movementRepository, never()).save(any(InventoryMovement.class));
+        verify(movementService, never()).createInventoryMovement(any(CreateMovementDto.class));
     }
 }

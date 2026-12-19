@@ -29,7 +29,7 @@ public class UpdateProductNamePriceUnitTest {
         Integer productId = 1001;
         UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
         dto.setName("milk");
-        dto.setNewtPrice(14.56);
+        dto.setNewPrice(14.56);
 
         when(productRepository.existsById(productId))
                 .thenReturn(true);
@@ -52,7 +52,7 @@ public class UpdateProductNamePriceUnitTest {
         Integer productId = 1001;
         UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
         dto.setName("milk");
-        dto.setNewtPrice(14.56);
+        dto.setNewPrice(14.56);
 
         when(productRepository.existsById(productId))
                 .thenReturn(true);
@@ -75,7 +75,7 @@ public class UpdateProductNamePriceUnitTest {
     public void nullProductIdUnitTest(){
         UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
         dto.setName("milk");
-        dto.setNewtPrice(15.65);
+        dto.setNewPrice(15.65);
 
         assertThrows(IllegalOrNullArgumentException.class,
                 () -> productService.updateNamePrice(null ,dto));
@@ -89,7 +89,7 @@ public class UpdateProductNamePriceUnitTest {
         Integer productId = 999;
         UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
         dto.setName("milk");
-        dto.setNewtPrice(15.65);
+        dto.setNewPrice(15.65);
 
         assertThrows(IllegalOrNullArgumentException.class,
                 () -> productService.updateNamePrice(productId ,dto));
@@ -104,7 +104,7 @@ public class UpdateProductNamePriceUnitTest {
         Integer productId = 1004;
         UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
         dto.setName("milk");
-        dto.setNewtPrice(15.65);
+        dto.setNewPrice(15.65);
 
         when(productRepository.existsById(productId))
                 .thenReturn(false);
@@ -123,7 +123,7 @@ public class UpdateProductNamePriceUnitTest {
         Integer productId = 1001;
         UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
         dto.setName(null);
-        dto.setNewtPrice(15.65);
+        dto.setNewPrice(15.65);
 
         assertThrows(IllegalOrNullArgumentException.class,
                 () -> productService.updateNamePrice(productId ,dto));
@@ -137,7 +137,7 @@ public class UpdateProductNamePriceUnitTest {
         Integer productId = 1001;
         UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
         dto.setName("");
-        dto.setNewtPrice(15.65);
+        dto.setNewPrice(15.65);
 
         assertThrows(IllegalOrNullArgumentException.class,
                 () -> productService.updateNamePrice(productId ,dto));
@@ -152,7 +152,7 @@ public class UpdateProductNamePriceUnitTest {
         Integer productId = 1001;
         UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
         dto.setName("milk");
-        dto.setNewtPrice(0);
+        dto.setNewPrice(0);
 
         assertThrows(IllegalOrNullArgumentException.class,
                 () -> productService.updateNamePrice(productId, dto));
@@ -166,7 +166,7 @@ public class UpdateProductNamePriceUnitTest {
         Integer productId = 1001;
         UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
         dto.setName("milk");
-        dto.setNewtPrice(-1);
+        dto.setNewPrice(-1);
 
         assertThrows(IllegalOrNullArgumentException.class,
                 () -> productService.updateNamePrice(productId, dto));

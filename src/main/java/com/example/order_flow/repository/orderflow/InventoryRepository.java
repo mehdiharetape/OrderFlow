@@ -12,15 +12,24 @@ public interface InventoryRepository
 {
 
     boolean existsByProductId(Integer productId);
+
     Optional<Inventory> findByProductId(Integer productId);
 
     @Modifying
-    @Query("UPDATE inventory SET total_quantity = :newQuantity" +
-            " WHERE inventory_id = :inventoryId")
-    int changeTotalQuantity(Integer inventoryId, Integer newQuantity);
+    @Query("UPDATE inventory SET total_quantity = total_quantity + :amount " +
+            "WHERE inventory_id = :inventoryId " +
+            "AND total_quantity + :amount >= reserved_quantity")
+    int changeTotalQuantity(Integer inventoryId, Integer amount);
 
     @Modifying
-    @Query("UPDATE inventory SET reserved_quantity = :newReservedQuantity" +
-            " WHERE inventory_id = :inventoryId")
-    int changeReservedQuantity(Integer inventoryId, Integer newReservedQuantity);
+    @Query("UPDATE inventory SET reserved_quantity = reserved_quantity + :reserveAmount " +
+            "WHERE inventory_id = :inventoryId " +
+            "AND total_quantity >= reserved_quantity + :reserveAmount")
+    int reserveQuantity(Integer inventoryId, Integer reserveAmount);
+
+    @Modifying
+    @Query("UPDATE inventory SET reserved_quantity = reserved_quantity - :cancelReserveAmount " +
+            "WHERE inventory_id = :inventoryId " +
+            "AND reserved_quantity >= :cancelReserveAmount ")
+    int cancelReserveQuantity(Integer inventoryId, Integer cancelReserveAmount);
 }

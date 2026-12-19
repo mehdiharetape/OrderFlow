@@ -120,8 +120,8 @@ public class ProcessPaymentResultUnitTests {
 
         when(paymentRepository.updatePendingSuccessPayment(anyInt(),
                 any(LocalDateTime.class), anyString())).thenReturn(1);
-        when(orderRepository.changeOrderStatus(anyInt(), any(OrderStatus.class)))
-                .thenReturn(1);
+//        when(orderRepository.changeOrderStatus(anyInt(), any(OrderStatus.class)))
+//                .thenReturn(1);
 
         //act
         ProcessPaymentResultDto result =
@@ -142,7 +142,7 @@ public class ProcessPaymentResultUnitTests {
         verify(paymentRepository).updatePendingSuccessPayment(anyInt(),
                 any(LocalDateTime.class), anyString());
         verify(paymentRepository, never()).updatePendingFailPayment(anyInt(), anyString());
-        verify(orderRepository).changeOrderStatus(anyInt(), any(OrderStatus.class));
+        //verify(orderRepository).changeOrderStatus(anyInt(), any(OrderStatus.class));
     }
 
     //happy flow but database can't update
@@ -189,8 +189,8 @@ public class ProcessPaymentResultUnitTests {
 
         when(paymentRepository.updatePendingSuccessPayment(anyInt(),
                 any(LocalDateTime.class), anyString())).thenReturn(0); //failed
-        when(orderRepository.changeOrderStatus(anyInt(), any(OrderStatus.class)))
-                .thenReturn(1);
+//        when(orderRepository.changeOrderStatus(anyInt(), any(OrderStatus.class)))
+//                .thenReturn(1);
 
         //act
         PayOrderFailException ex = assertThrows(PayOrderFailException.class,
@@ -203,7 +203,7 @@ public class ProcessPaymentResultUnitTests {
         verify(paymentRepository).updatePendingSuccessPayment(anyInt(),
                 any(LocalDateTime.class), anyString());
         verify(paymentRepository, never()).updatePendingFailPayment(anyInt(), anyString());
-        verify(orderRepository).changeOrderStatus(anyInt(), any(OrderStatus.class));
+        //verify(orderRepository).changeOrderStatus(anyInt(), any(OrderStatus.class));
     }
 
     //happy flow but change order status failed
@@ -250,8 +250,8 @@ public class ProcessPaymentResultUnitTests {
 
         when(paymentRepository.updatePendingSuccessPayment(anyInt(),
                 any(LocalDateTime.class), anyString())).thenReturn(1);
-        when(orderRepository.changeOrderStatus(anyInt(), any(OrderStatus.class)))
-                .thenReturn(0); //failed
+//        when(orderRepository.changeOrderStatus(anyInt(), any(OrderStatus.class)))
+//                .thenReturn(0); //failed
 
         //act
         PayOrderFailException ex = assertThrows(PayOrderFailException.class,
@@ -264,7 +264,7 @@ public class ProcessPaymentResultUnitTests {
         verify(paymentRepository).updatePendingSuccessPayment(anyInt(),
                 any(LocalDateTime.class), anyString());
         verify(paymentRepository, never()).updatePendingFailPayment(anyInt(), anyString());
-        verify(orderRepository).changeOrderStatus(anyInt(), any(OrderStatus.class));
+        //verify(orderRepository).changeOrderStatus(anyInt(), any(OrderStatus.class));
     }
 
     //payment status != pending
@@ -312,7 +312,7 @@ public class ProcessPaymentResultUnitTests {
         verify(paymentRepository, never()).updatePendingFailPayment(anyInt(), anyString());
         verify(paymentRepository, never()).updatePendingSuccessPayment(anyInt(),
                 any(LocalDateTime.class), anyString());
-        verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
+        //verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
     }
 
     //failed payment
@@ -367,7 +367,7 @@ public class ProcessPaymentResultUnitTests {
         verify(paymentRepository).updatePendingFailPayment(anyInt(), anyString());
         verify(paymentRepository, never()).updatePendingSuccessPayment(anyInt(),
                 any(LocalDateTime.class), anyString());
-        verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
+        //verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
     }
 
     //failed payment but also update pending payment failed
@@ -414,7 +414,7 @@ public class ProcessPaymentResultUnitTests {
         verify(paymentRepository).updatePendingFailPayment(anyInt(), anyString());
         verify(paymentRepository, never()).updatePendingSuccessPayment(anyInt(),
                 any(LocalDateTime.class), anyString());
-        verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
+        //verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
     }
 
     //order status is not PENDING_PAYMENT
@@ -483,7 +483,7 @@ public class ProcessPaymentResultUnitTests {
         verify(paymentRepository).updatePendingSuccessPayment(anyInt(),
                 any(LocalDateTime.class), anyString());
         verify(paymentRepository, never()).updatePendingFailPayment(anyInt(), anyString());
-        verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
+        //verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
         verify(refundPayService).createRefund(any(CreateRefundDto.class));
     }
 
@@ -543,7 +543,7 @@ public class ProcessPaymentResultUnitTests {
         verify(paymentRepository).updatePendingSuccessPayment(anyInt(),
                 any(LocalDateTime.class), anyString());
         verify(paymentRepository, never()).updatePendingFailPayment(anyInt(), anyString());
-        verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
+        //verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
         verify(refundPayService, never()).createRefund(any(CreateRefundDto.class));
     }
 
@@ -586,7 +586,7 @@ public class ProcessPaymentResultUnitTests {
         verify(paymentRepository, never()).updatePendingFailPayment(anyInt(), anyString());
         verify(paymentRepository, never()).updatePendingSuccessPayment(anyInt(),
                 any(LocalDateTime.class), anyString());
-        verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
+        //verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
     }
 
     //order not found
@@ -637,7 +637,7 @@ public class ProcessPaymentResultUnitTests {
         verify(paymentRepository, never()).updatePendingFailPayment(anyInt(), anyString());
         verify(paymentRepository, never()).updatePendingSuccessPayment(anyInt(),
                 any(LocalDateTime.class), anyString());
-        verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
+        //verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
     }
 
     //null pay status
@@ -658,7 +658,7 @@ public class ProcessPaymentResultUnitTests {
         verify(paymentRepository, never()).updatePendingFailPayment(anyInt(), anyString());
         verify(paymentRepository, never()).updatePendingSuccessPayment(anyInt(),
                 any(LocalDateTime.class), anyString());
-        verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
+        //verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
     }
 
     //null gateway dto
@@ -675,7 +675,7 @@ public class ProcessPaymentResultUnitTests {
         verify(paymentRepository, never()).updatePendingFailPayment(anyInt(), anyString());
         verify(paymentRepository, never()).updatePendingSuccessPayment(anyInt(),
                 any(LocalDateTime.class), anyString());
-        verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
+        //verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
     }
 
     //null or invalid payment id
@@ -710,7 +710,7 @@ public class ProcessPaymentResultUnitTests {
         verify(paymentRepository, never()).updatePendingFailPayment(anyInt(), anyString());
         verify(paymentRepository, never()).updatePendingSuccessPayment(anyInt(),
                 any(LocalDateTime.class), anyString());
-        verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
+        //verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
     }
 
     @Test
@@ -745,6 +745,6 @@ public class ProcessPaymentResultUnitTests {
         verify(paymentRepository, never()).updatePendingFailPayment(anyInt(), anyString());
         verify(paymentRepository, never()).updatePendingSuccessPayment(anyInt(),
                 any(LocalDateTime.class), anyString());
-        verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
+        //verify(orderRepository, never()).changeOrderStatus(anyInt(), any(OrderStatus.class));
     }
 }

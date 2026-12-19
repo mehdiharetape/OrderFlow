@@ -229,7 +229,7 @@ import java.util.UUID;
     {
         RefundGatewayResultDto resultDto = new RefundGatewayResultDto();
         resultDto.setTransactionReference(transactionReference);
-        resultDto.setPaymentStatus(status);
+        resultDto.setStatus(status);
         resultDto.setCreatedAt(createdAt);
         resultDto.setCardNumber(cardNumber);
         resultDto.setAmount(amount);

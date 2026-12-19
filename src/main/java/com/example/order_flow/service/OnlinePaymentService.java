@@ -46,7 +46,7 @@ public class OnlinePaymentService implements PaymentService {
     }
 
     //initial payment start
-    @Transactional
+    //@Transactional
     public ProcessPaymentResultDto initialPayment(PaymentRequestDto requestDto)
     {
         Integer paymentId = createPayOrder(requestDto.getOrderId());
@@ -56,7 +56,26 @@ public class OnlinePaymentService implements PaymentService {
         PaymentGatewayResultDto gatewayResult =
                 paymentGatewayService.payment(requestDto.getCardNumber(), paymentAmount);
 
-        return processPaymentResult(paymentId, gatewayResult);
+
+        ProcessPaymentResultDto resultDto =
+                processPaymentResult(paymentId, gatewayResult);
+        try {
+            return resultDto;
+        }
+        catch (Exception ex){
+            if (gatewayResult.getPaymentStatus() == PaymentGatewayStatus.SUCCESS)
+            {
+                CreateRefundDto dto = new CreateRefundDto();
+                dto.setPaymentId(resultDto.getPaymentId());
+                dto.setAmount(resultDto.getAmount());
+
+                Integer refundId = refundPayService.createRefund(dto);
+                if (refundId == null)
+                    throw new RefundException("Can't create refund for uncomplete payment " +
+                            resultDto.getPaymentId());
+            }
+            throw ex;
+        }
     }
 
     //pay order
@@ -140,7 +159,7 @@ public class OnlinePaymentService implements PaymentService {
         //----order status = PENDING_PAYMENT
         payResult = paymentRepository.updatePendingSuccessPayment(paymentId,
                 gateWayResult.getCreatedAt(), gateWayResult.getTransactionReference());
-        orderResult = orderRepository.changeOrderStatus(orderId, OrderStatus.PAID);
+        orderResult = orderRepository.cancelOrder(orderId);
 
         if (payResult != 1)
             throw new PayOrderFailException("Payment could not be updated");

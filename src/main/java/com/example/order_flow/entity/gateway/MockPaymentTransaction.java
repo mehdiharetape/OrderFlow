@@ -2,19 +2,28 @@ package com.example.order_flow.entity.gateway;
 
 import com.example.order_flow.dto.payment.TransactionStatus;
 import com.example.order_flow.dto.payment.TransactionType;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+@Table("mock_payment_transaction")
+@Getter
+@Setter
+@NoArgsConstructor
 public class MockPaymentTransaction {
+
+    @Id
     private Integer accountId;
     private BigDecimal amount;
     private String transactionReference;
     private LocalDateTime createdAt;
     private TransactionType transactionType;
     private TransactionStatus transactionStatus;
-
-    public MockPaymentTransaction(){}
 
     public MockPaymentTransaction(Integer accountId,
                                   BigDecimal amount, String transactionReference,
@@ -29,53 +38,4 @@ public class MockPaymentTransaction {
         this.transactionStatus = transactionStatus;
     }
 
-    //getters
-    public Integer getAccountId() {
-        return accountId;
-    }
-
-    public BigDecimal getAmount() {
-        return amount;
-    }
-
-    public String getTransactionReference() {
-        return transactionReference;
-    }
-
-    //setters
-    public void setAccountId(Integer accountId) {
-        this.accountId = accountId;
-    }
-
-    public void setAmount(BigDecimal amount) {
-        this.amount = amount;
-    }
-
-    public void setTransactionReference(String transactionReference) {
-        this.transactionReference = transactionReference;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public TransactionType getTransactionType() {
-        return transactionType;
-    }
-
-    public void setTransactionType(TransactionType transactionType) {
-        this.transactionType = transactionType;
-    }
-
-    public TransactionStatus getTransactionStatus() {
-        return transactionStatus;
-    }
-
-    public void setTransactionStatus(TransactionStatus transactionStatus) {
-        this.transactionStatus = transactionStatus;
-    }
 }

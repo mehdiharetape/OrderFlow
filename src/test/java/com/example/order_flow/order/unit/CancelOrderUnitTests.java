@@ -58,7 +58,7 @@ public class CancelOrderUnitTests {
 
         given(orderRepository.findById(orderId)).willReturn(Optional.of(order));
         given(itemRepository.findAllByOrderId(orderId)).willReturn(List.of(oi1, oi2));
-        when(orderRepository.changeOrderStatus(orderId, OrderStatus.CANCELED))
+        when(orderRepository.cancelOrder(orderId))
                 .thenReturn(1);
 
         Integer result = orderService.cancelOrder(orderId);
@@ -80,7 +80,7 @@ public class CancelOrderUnitTests {
                 any(ReservationChangeDto.class));
         verify(inventoryService).cancelReservation(eq(1002),
                 any(ReservationChangeDto.class));
-        verify(orderRepository).changeOrderStatus(orderId, OrderStatus.CANCELED);
+        verify(orderRepository).cancelOrder(orderId);
     }
 
     @Test
@@ -102,7 +102,7 @@ public class CancelOrderUnitTests {
 
         given(orderRepository.findById(orderId)).willReturn(Optional.of(order));
         given(itemRepository.findAllByOrderId(orderId)).willReturn(List.of(oi1, oi2));
-        when(orderRepository.changeOrderStatus(orderId, OrderStatus.CANCELED))
+        when(orderRepository.cancelOrder(orderId))
                 .thenReturn(0);
 
         assertThrows(OrderCancelFailException.class,
@@ -112,7 +112,7 @@ public class CancelOrderUnitTests {
                 any(ReservationChangeDto.class));
         verify(inventoryService).cancelReservation(eq(1002),
                 any(ReservationChangeDto.class));
-        verify(orderRepository).changeOrderStatus(orderId, OrderStatus.CANCELED);
+        verify(orderRepository).cancelOrder(orderId);
     }
 
     //wrong order status
@@ -132,7 +132,7 @@ public class CancelOrderUnitTests {
         verify(inventoryService, never()).cancelReservation(anyInt(),
                 any(ReservationChangeDto.class));
         verify(orderRepository, never())
-                .changeOrderStatus(anyInt(),any(OrderStatus.class));
+                .cancelOrder(anyInt());
     }
 
     //order not found
@@ -149,7 +149,7 @@ public class CancelOrderUnitTests {
         verify(inventoryService, never()).cancelReservation(anyInt(),
                 any(ReservationChangeDto.class));
         verify(orderRepository, never())
-                .changeOrderStatus(anyInt(),any(OrderStatus.class));
+                .cancelOrder(anyInt());
     }
 
     //null or invalid order id
@@ -164,7 +164,7 @@ public class CancelOrderUnitTests {
         verify(inventoryService, never()).cancelReservation(anyInt(),
                 any(ReservationChangeDto.class));
         verify(orderRepository, never())
-                .changeOrderStatus(anyInt(),any(OrderStatus.class));
+                .cancelOrder(anyInt());
     }
 
     @Test
@@ -178,7 +178,7 @@ public class CancelOrderUnitTests {
         verify(inventoryService, never()).cancelReservation(anyInt(),
                 any(ReservationChangeDto.class));
         verify(orderRepository, never())
-                .changeOrderStatus(anyInt(),any(OrderStatus.class));
+                .cancelOrder(anyInt());
     }
 }
 

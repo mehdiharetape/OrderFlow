@@ -123,7 +123,7 @@ public class OrderService {
             inventoryService.cancelReservation(item.getProductId(), changeDto);
         }
 
-        int changeResult = orderRepository.changeOrderStatus(orderId, OrderStatus.CANCELED);
+        int changeResult = orderRepository.cancelOrder(orderId);
         if(changeResult != 1)
             throw new OrderCancelFailException("Can't cancel order at this moment!");
 
@@ -157,7 +157,7 @@ public class OrderService {
                 inventoryService.cancelReservation(item.getProductId(), dto);
             }
 
-            int changeResult = orderRepository.changeOrderStatus(orderId, OrderStatus.EXPIRED);
+            int changeResult = orderRepository.expireOrder(orderId);
             if(changeResult != 1)
                 throw new OrderExpirationFailException("Can't expire order at this moment!");
         }

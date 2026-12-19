@@ -47,8 +47,7 @@ public class StatusChangeFailCancelOrderIntegrationTest {
 
 
         doThrow(new RuntimeException("Simulated Exception"))
-                .when(orderRepository).changeOrderStatus(
-                        orderId, OrderStatus.CANCELED);
+                .when(orderRepository).cancelOrder(orderId);
 
         assertThrows(RuntimeException.class,
                 () -> orderService.cancelOrder(orderId));

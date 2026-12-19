@@ -105,7 +105,7 @@ public class RefundPayService {
                     "Only pending refunds can receive a result!");
 
         int result;
-        if(dto.getRefundGatewayStatus() == RefundGatewayStatus.SUCCESS)
+        if(dto.getStatus() == RefundGatewayStatus.SUCCESS)
         {
             String reference = dto.getTransactionReference();
             if (reference == null || reference.isBlank())

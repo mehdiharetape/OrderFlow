@@ -70,7 +70,7 @@ public class RefundPaymentResultUnitTests {
         Integer refundId = 8001;
 
         RefundGatewayResultDto refundDto = new RefundGatewayResultDto();
-        refundDto.setPaymentStatus(RefundGatewayStatus.SUCCESS);
+        refundDto.setStatus(RefundGatewayStatus.SUCCESS);
         refundDto.setAmount(BigDecimal.valueOf(90));
         refundDto.setTransactionReference("REFUND-SUCCESS-4050");
 
@@ -96,7 +96,7 @@ public class RefundPaymentResultUnitTests {
         Integer refundId = 8001;
 
         RefundGatewayResultDto refundDto = new RefundGatewayResultDto();
-        refundDto.setPaymentStatus(RefundGatewayStatus.FAILED);
+        refundDto.setStatus(RefundGatewayStatus.FAILED);
         refundDto.setAmount(BigDecimal.valueOf(90));
         refundDto.setTransactionReference("REFUND-FAILED-456");
 
@@ -121,7 +121,7 @@ public class RefundPaymentResultUnitTests {
         Integer refundId = 8001;
 
         RefundGatewayResultDto refundDto = new RefundGatewayResultDto();
-        refundDto.setPaymentStatus(RefundGatewayStatus.SUCCESS);
+        refundDto.setStatus(RefundGatewayStatus.SUCCESS);
         refundDto.setAmount(BigDecimal.valueOf(90));
         refundDto.setTransactionReference("REFUND-SUCCESS-4562");
 
@@ -152,7 +152,7 @@ public class RefundPaymentResultUnitTests {
         Integer refundId = 8001;
 
         RefundGatewayResultDto refundDto = new RefundGatewayResultDto();
-        refundDto.setPaymentStatus(RefundGatewayStatus.FAILED);
+        refundDto.setStatus(RefundGatewayStatus.FAILED);
         refundDto.setAmount(BigDecimal.valueOf(90));
         refundDto.setTransactionReference("REFUND-FAILED-456");
 
@@ -181,7 +181,7 @@ public class RefundPaymentResultUnitTests {
         Integer refundId = 8001;
 
         RefundGatewayResultDto refundDto = new RefundGatewayResultDto();
-        refundDto.setPaymentStatus(RefundGatewayStatus.SUCCESS);
+        refundDto.setStatus(RefundGatewayStatus.SUCCESS);
         refundDto.setAmount(BigDecimal.valueOf(90));
         refundDto.setTransactionReference(null);
 
@@ -206,7 +206,7 @@ public class RefundPaymentResultUnitTests {
         Integer refundId = 8001;
 
         RefundGatewayResultDto refundDto = new RefundGatewayResultDto();
-        refundDto.setPaymentStatus(RefundGatewayStatus.SUCCESS);
+        refundDto.setStatus(RefundGatewayStatus.SUCCESS);
         refundDto.setAmount(BigDecimal.valueOf(90));
         refundDto.setTransactionReference(" ");
 
@@ -231,7 +231,7 @@ public class RefundPaymentResultUnitTests {
         Integer refundId = 8001;
 
         RefundGatewayResultDto refundDto = new RefundGatewayResultDto();
-        refundDto.setPaymentStatus(RefundGatewayStatus.SUCCESS);
+        refundDto.setStatus(RefundGatewayStatus.SUCCESS);
 
         Refund refund = new Refund(refundId);
         refund.setStatus(RefundStatus.FAILED); //or SUCCESS
@@ -254,7 +254,7 @@ public class RefundPaymentResultUnitTests {
     @Test
     public void nullRefundIdTest(){
         RefundGatewayResultDto refundDto = new RefundGatewayResultDto();
-        refundDto.setPaymentStatus(RefundGatewayStatus.SUCCESS);
+        refundDto.setStatus(RefundGatewayStatus.SUCCESS);
 
         assertThrows(RefundException.class,
                 () -> refundPayService.refundPaymentResult(null, refundDto));
@@ -268,7 +268,7 @@ public class RefundPaymentResultUnitTests {
     @Test
     public void invalidRefundIdTest(){
         RefundGatewayResultDto refundDto = new RefundGatewayResultDto();
-        refundDto.setPaymentStatus(RefundGatewayStatus.SUCCESS);
+        refundDto.setStatus(RefundGatewayStatus.SUCCESS);
 
         assertThrows(RefundException.class,
                 () -> refundPayService.refundPaymentResult(7999, refundDto));
@@ -296,7 +296,7 @@ public class RefundPaymentResultUnitTests {
     public void refundNotFoundTest(){
         Integer refundId = 8600;
         RefundGatewayResultDto refundDto = new RefundGatewayResultDto();
-        refundDto.setPaymentStatus(RefundGatewayStatus.SUCCESS);
+        refundDto.setStatus(RefundGatewayStatus.SUCCESS);
 
         given(refundRepository.findById(refundId))
                 .willReturn(Optional.empty());

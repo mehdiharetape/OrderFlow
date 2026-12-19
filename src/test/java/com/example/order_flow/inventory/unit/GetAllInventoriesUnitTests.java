@@ -23,7 +23,7 @@ public class GetAllInventoriesUnitTests {
     private InventoryService service;
 
     @Test
-    public void getAllInventoriesHappyFlow(){
+    void getAllInventoriesHappyFlow(){
         Inventory i1 = new Inventory(2004);
         i1.setTotalQuantity(10);
         i1.setReservedQuantity(1);
@@ -45,7 +45,7 @@ public class GetAllInventoriesUnitTests {
     }
 
     @Test
-    public void emptyInventoriesTest(){
+    void emptyInventoriesTest(){
         given(inventoryRepository.findAll())
                 .willReturn(List.of());
 

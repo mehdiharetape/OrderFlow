@@ -16,6 +16,8 @@ import com.example.order_flow.utils.records.InventoryResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -35,7 +37,7 @@ import static org.mockito.Mockito.*;
 import static org.mockito.Mockito.never;
 
 @ExtendWith(MockitoExtension.class)
-public class CancelReserveInventoryUnitTests {
+public class CancelReserveUnitTests {
     @Mock
     private InventoryRepository inventoryRepository;
     @Mock
@@ -50,13 +52,13 @@ public class CancelReserveInventoryUnitTests {
     );
 
     @BeforeEach
-    public void setUp(){
+    void setUp(){
         service = new InventoryService(inventoryRepository,
                 productRepository, movementService, clock);
     }
 
     @Test
-    public void cancelReserveInventoryHappyFlow(){
+    void cancelReserveInventoryHappyFlow(){
         Integer pid = 1001;
         ReservationChangeDto dto = new ReservationChangeDto();
         dto.setOrderId(3001);
@@ -73,19 +75,18 @@ public class CancelReserveInventoryUnitTests {
         when(movementService.createInventoryMovement(any(CreateMovementDto.class)))
                 .thenReturn(5014);
 
-        when(inventoryRepository.changeReservedQuantity(2009, 4))
+        when(inventoryRepository.cancelReserveQuantity(2009, 5))
                 .thenReturn(1);
 
         //act
         InventoryResult result = service.cancelReservation(pid, dto);
 
         assertNotNull(result);
-        assertEquals(4, inventory.getReservedQuantity() - 5);
         assertEquals(2009, result.inventory());
         assertEquals(5014, result.inventoryMovement());
 
         verify(inventoryRepository).findByProductId(pid);
-        verify(inventoryRepository).changeReservedQuantity(anyInt(), anyInt());
+        verify(inventoryRepository).cancelReserveQuantity(2009, 5);
 
         ArgumentCaptor<CreateMovementDto> captor =
                 ArgumentCaptor.forClass(CreateMovementDto.class);
@@ -95,13 +96,15 @@ public class CancelReserveInventoryUnitTests {
         assertEquals(pid, captor.getValue().getProductId());
         assertEquals(0, captor.getValue().getPhysicalChange());
         assertEquals(-5, captor.getValue().getReservedChange());
-        assertEquals(LocalDateTime.now(clock), captor.getValue().getCreatedAt());
+        assertEquals(LocalDateTime.of(
+                2026, 11, 1, 10,0,0),
+                captor.getValue().getCreatedAt());
         assertEquals(MovementReason.CANCEL_RESERVATION, captor.getValue().getReason());
     }
 
     //when raw not update in db
     @Test
-    public void updateInventoryFailTest(){
+    void cancelReservation_whenUpdateAffectsNoRows_throwsInvalidReservationAmount(){
         Integer pid = 1001;
         ReservationChangeDto dto = new ReservationChangeDto();
         dto.setOrderId(3001);
@@ -110,120 +113,93 @@ public class CancelReserveInventoryUnitTests {
         Inventory inventory = new Inventory(2008);
         inventory.setProductId(pid);
         inventory.setTotalQuantity(10);
-        inventory.setReservedQuantity(5);
+        inventory.setReservedQuantity(2);
 
         given(inventoryRepository.findByProductId(pid)).
                 willReturn(Optional.of(inventory));
-        when(inventoryRepository.changeReservedQuantity(2008, 2))
+        when(inventoryRepository.cancelReserveQuantity(anyInt(), anyInt()))
                 .thenReturn(0);
 
         //act
-        assertThrows(InventoryFailException.class,
+        assertThrows(InvalidReservationAmountException.class,
                 () -> service.cancelReservation(pid, dto));
 
 
         verify(inventoryRepository).findByProductId(pid);
         verify(inventoryRepository).
-                changeReservedQuantity(anyInt(), anyInt());
+                cancelReserveQuantity(anyInt(), anyInt());
         verify(movementService, never()).createInventoryMovement(
                 any(CreateMovementDto.class));
     }
 
-    //zero or negative cancel amount
+    //null or invalid amount
     @Test
-    public void zeroCancelReserveAmountTest(){
-        Integer pid = 1001;
+    void nullCancelReserveAmount(){
         ReservationChangeDto dto = new ReservationChangeDto();
         dto.setOrderId(3001);
-        dto.setReserveAmount(0);
 
-        Inventory inventory = new Inventory(2009);
-        inventory.setProductId(pid);
-        inventory.setTotalQuantity(15);
-        inventory.setReservedQuantity(9);
-
-        given(inventoryRepository.findByProductId(pid))
-                .willReturn(Optional.of(inventory));
-
-        //act
         assertThrows(IllegalOrNullArgumentException.class,
-                () -> service.reservation(pid, dto));
+                () -> service.cancelReservation(1001, dto));
 
-        verify(inventoryRepository).findByProductId(pid);
-        verify(inventoryRepository, never()).changeReservedQuantity(anyInt(), anyInt());
+        verify(inventoryRepository, never()).findByProductId(anyInt());
+        verify(inventoryRepository, never()).
+                cancelReserveQuantity(anyInt(), anyInt());
+        verify(movementService, never()).createInventoryMovement(any(CreateMovementDto.class));
     }
 
-    @Test
-    public void negativeCancelReserveAmountTest(){
-        Integer pid = 1001;
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 0})
+    void invalidCancelReserveAmount(int amount){
         ReservationChangeDto dto = new ReservationChangeDto();
         dto.setOrderId(3001);
-        dto.setReserveAmount(-1);
+        dto.setReserveAmount(amount);
 
-        Inventory inventory = new Inventory(2009);
-        inventory.setProductId(pid);
-        inventory.setTotalQuantity(15);
-        inventory.setReservedQuantity(9);
-
-        given(inventoryRepository.findByProductId(pid))
-                .willReturn(Optional.of(inventory));
-
-        //act
         assertThrows(IllegalOrNullArgumentException.class,
-                () -> service.reservation(pid, dto));
+                () -> service.cancelReservation(1001, dto));
 
-        verify(inventoryRepository).findByProductId(pid);
-        verify(inventoryRepository, never()).changeReservedQuantity(anyInt(), anyInt());
-    }
-
-    //invalid reservation amount
-    @Test
-    public void invalidCancelReserveAmountTest(){
-        Integer pid = 1001;
-        ReservationChangeDto dto = new ReservationChangeDto();
-        dto.setOrderId(3001);
-        dto.setReserveAmount(10);
-
-        Inventory inventory = new Inventory(2009);
-        inventory.setProductId(pid);
-        inventory.setTotalQuantity(15);
-        inventory.setReservedQuantity(9);
-
-        given(inventoryRepository.findByProductId(pid))
-                .willReturn(Optional.of(inventory));
-
-        //act
-        assertThrows(InvalidReservationAmountException.class,
-                () -> service.reservation(pid, dto));
-
-        verify(inventoryRepository).findByProductId(pid);
-        verify(inventoryRepository, never()).changeReservedQuantity(anyInt(), anyInt());
+        verify(inventoryRepository, never()).findByProductId(anyInt());
+        verify(inventoryRepository, never()).
+                cancelReserveQuantity(anyInt(), anyInt());
+        verify(movementService, never()).createInventoryMovement(any(CreateMovementDto.class));
     }
 
     //null product id
     @Test
-    public void nullProductIdTest(){
+    void nullProductIdTest(){
         ReservationChangeDto dto = new ReservationChangeDto();
+        dto.setOrderId(3001);
         dto.setReserveAmount(3);
 
         assertThrows(IllegalOrNullArgumentException.class,
-                () -> service.reservation(null, dto));
+                () -> service.cancelReservation(null, dto));
+
+        verify(inventoryRepository, never()).findByProductId(anyInt());
+        verify(inventoryRepository, never()).
+                cancelReserveQuantity(anyInt(), anyInt());
+        verify(movementService, never()).createInventoryMovement(any(CreateMovementDto.class));
     }
 
     //invalid product id
-    @Test
-    public void invalidProductIdTest(){
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 999})
+    void invalidProductIdTest(int productId){
         ReservationChangeDto dto = new ReservationChangeDto();
+        dto.setOrderId(3001);
         dto.setReserveAmount(3);
 
         assertThrows(IllegalOrNullArgumentException.class,
-                () -> service.reservation(999, dto));
+                () -> service.cancelReservation(productId, dto));
+
+        verify(inventoryRepository, never()).findByProductId(anyInt());
+        verify(inventoryRepository, never()).
+                cancelReserveQuantity(anyInt(), anyInt());
+        verify(movementService, never()).createInventoryMovement(any(CreateMovementDto.class));
     }
 
 
     //not found inventory for this product in inventory table
     @Test
-    public void notFoundInventoryForProductTest(){
+    void notFoundInventoryForProductTest(){
         Integer pid = 16000;
         ReservationChangeDto dto = new ReservationChangeDto();
         dto.setOrderId(3001);
@@ -233,10 +209,56 @@ public class CancelReserveInventoryUnitTests {
                 .willReturn(Optional.empty());
 
         assertThrows(InventoryNotFoundForProductException.class,
-                () -> service.reservation(pid, dto));
+                () -> service.cancelReservation(pid, dto));
 
         verify(inventoryRepository).findByProductId(pid);
         verify(inventoryRepository, never()).
-                changeReservedQuantity(anyInt(), anyInt());
+                cancelReserveQuantity(anyInt(), anyInt());
+        verify(movementService, never()).createInventoryMovement(any(CreateMovementDto.class));
+    }
+
+    //null order id
+    @Test
+    void nullOrderIdTest(){
+        ReservationChangeDto dto = new ReservationChangeDto();
+        dto.setReserveAmount(3);
+
+        assertThrows(IllegalOrNullArgumentException.class,
+                () -> service.cancelReservation(1001, dto));
+
+        verify(inventoryRepository, never()).findByProductId(anyInt());
+        verify(inventoryRepository, never()).
+                cancelReserveQuantity(anyInt(), anyInt());
+        verify(movementService, never()).createInventoryMovement(any(CreateMovementDto.class));
+    }
+
+    //invalid order id
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 2999})
+    void invalidOrderIdTest(int orderId){
+        ReservationChangeDto dto = new ReservationChangeDto();
+        dto.setOrderId(orderId);
+        dto.setReserveAmount(3);
+
+        assertThrows(IllegalOrNullArgumentException.class,
+                () -> service.cancelReservation(1001, dto));
+
+        verify(inventoryRepository, never()).findByProductId(anyInt());
+        verify(inventoryRepository, never()).
+                cancelReserveQuantity(anyInt(), anyInt());
+        verify(movementService, never()).createInventoryMovement(any(CreateMovementDto.class));
+    }
+
+    @Test
+    void nullEntryDto(){
+        Integer pid = 1001;
+
+        assertThrows(IllegalOrNullArgumentException.class,
+                () -> service.cancelReservation(pid, null));
+
+        verify(inventoryRepository, never()).findByProductId(pid);
+        verify(inventoryRepository, never()).
+                cancelReserveQuantity(anyInt(), anyInt());
+        verify(movementService, never()).createInventoryMovement(any(CreateMovementDto.class));
     }
 }

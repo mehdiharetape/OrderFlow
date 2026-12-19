@@ -3,7 +3,9 @@ package com.example.order_flow.inventory.integration;
 import com.example.order_flow.dto.inventory.CreateInventoryDto;
 import com.example.order_flow.entity.Inventory;
 import com.example.order_flow.entity.InventoryMovement;
+import com.example.order_flow.entity.Product;
 import com.example.order_flow.entity.enums.MovementReason;
+import com.example.order_flow.entity.enums.ProductStatus;
 import com.example.order_flow.exceptions.InventoryProductExistException;
 import com.example.order_flow.exceptions.ProductNotFoundException;
 import com.example.order_flow.repository.orderflow.InventoryMovementRepository;
@@ -12,87 +14,117 @@ import com.example.order_flow.repository.orderflow.ProductRepository;
 import com.example.order_flow.service.InventoryMovementService;
 import com.example.order_flow.service.InventoryService;
 import com.example.order_flow.utils.records.InventoryResult;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.StreamSupport;
 
 @SpringBootTest
+@AutoConfigureMockMvc
+//@ActiveProfiles("test")
+@Transactional
 public class CreateInventoryIntegrationTest {
+
+    private int productId;
+
     @Autowired
-    private InventoryRepository inventoryRepository;
+    private MockMvc mockMvc;
+    @Autowired
+    private ObjectMapper objectMapper;
     @Autowired
     private ProductRepository productRepository;
     @Autowired
+    private InventoryRepository inventoryRepository;
+    @Autowired
     private InventoryMovementRepository movementRepository;
-    @Autowired
-    private InventoryMovementService movementService;
-    @Autowired
-    private InventoryService service;
 
-    //@Test
-    public void createInventoryHappyFlow(){
-        CreateInventoryDto dto = new CreateInventoryDto();
-        dto.setProductId(1004);
-        dto.setTotalQuantity(10);
+    @BeforeEach
+    void setUp(){
+        Product product = new Product();
+        product.setName("TEST-INVENTORY");
+        product.setStatus(ProductStatus.ACTIVE);
+        product.setCurrentPrice(BigDecimal.valueOf(80.45));
 
-        InventoryResult result = service.createInventory(dto);
-
-        Optional<Inventory> inventory =
-                inventoryRepository.findById(result.inventory());
-        Optional<InventoryMovement> movement =
-                movementRepository.findById(result.inventoryMovement());
-
-        assertNotNull(result);
-        assertTrue(inventory.isPresent());
-        assertTrue(movement.isPresent());
-
-        assertEquals(result.inventory(), inventory.get().getInventoryId());
-        assertEquals(result.inventoryMovement(), movement.get().getInventoryMovementId());
-
-        assertEquals(0, inventory.get().getReservedQuantity());
-        assertEquals(MovementReason.INITIAL_STOCK, movement.get().getReason());
+        Product saves = productRepository.save(product);
+        productId = saves.getProductId();
     }
 
-    //@Test
-    public void createInventoryZeroQuantityHappyFlow(){
-        CreateInventoryDto dto = new CreateInventoryDto();
-        dto.setProductId(1005);
-        dto.setTotalQuantity(0);
+    @Test
+    void createInventory_positiveQuantity_persistsInventoryAndMovement()
+            throws Exception
+    {
+        postInventory(productId, 10)
+                .andExpect(status().isCreated());
 
-        InventoryResult result = service.createInventory(dto);
-        Optional<Inventory> inventory =
-                inventoryRepository.findById(result.inventory());
+        List<InventoryMovement> movements = StreamSupport.stream(movementRepository
+                        .findMovementsByProductId(productId).spliterator(), false)
+                .toList();
 
-        assertNotNull(result);
-        assertTrue(inventory.isPresent());
-        assertNull(result.inventoryMovement());
+        assertEquals(1, movements.size());
 
-        assertEquals(result.inventory(), inventory.get().getInventoryId());
-
-        assertEquals(0, inventory.get().getReservedQuantity());
+        InventoryMovement movement = movements.get(0);
+        assertEquals(10, movement.getPhysicalChange());
+        assertEquals(0, movement.getReservedChange());
+        assertEquals(MovementReason.INITIAL_STOCK, movement.getReason());
+        assertNotNull(movement.getCreatedAt());
     }
 
-    //@Test
-    public void productNotFoundTest(){
-        CreateInventoryDto dto = new CreateInventoryDto();
-        dto.setProductId(100000);
-        dto.setTotalQuantity(10);
+    @Test
+    void createInventory_zeroQuantity_persistsInventoryWithoutMovement()
+        throws Exception
+    {
+        postInventory(productId, 0)
+                .andExpect(status().isCreated());
 
-        assertThrows(ProductNotFoundException.class,
-                () -> service.createInventory(dto));
+        List<InventoryMovement> movements = StreamSupport.stream(movementRepository
+                        .findMovementsByProductId(productId).spliterator(), false)
+                .toList();
+
+        assertTrue(inventoryRepository.existsByProductId(productId));
+        assertEquals(0, movements.size());
     }
 
-    @Test //repetitive product id in inventory creation
-    public void createRepetitiveProductInventory(){
-        CreateInventoryDto dto = new CreateInventoryDto();
-        dto.setProductId(1004); //this product id already exists in inventory
-        dto.setTotalQuantity(10);
+    @Test
+    void createInventory_duplicate_returnsConflictAndKeepsSingleInventory()
+        throws Exception
+    {
+        postInventory(productId, 10).andExpect(status().isCreated());
+        postInventory(productId, 5).andExpect(status().isConflict());
 
-        assertThrows(InventoryProductExistException.class,
-                () -> service.createInventory(dto));
+        List<InventoryMovement> movements = StreamSupport.stream(movementRepository
+                        .findMovementsByProductId(productId).spliterator(), false)
+                .toList();
+
+        assertEquals(1, inventoryRepository.findByProductId(productId).stream().count());
+        assertEquals(1, movements.size());
+    }
+
+    //
+    private ResultActions postInventory(int productId, int quantity)
+            throws Exception
+    {
+        CreateInventoryDto dto = new CreateInventoryDto();
+        dto.setProductId(productId);
+        dto.setTotalQuantity(quantity);
+
+        return mockMvc.perform(post("/inventory")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(dto)));
     }
 
 }

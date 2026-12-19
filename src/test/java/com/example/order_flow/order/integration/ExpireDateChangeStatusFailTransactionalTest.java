@@ -46,7 +46,7 @@ public class ExpireDateChangeStatusFailTransactionalTest {
                 .orElseThrow().getReservedQuantity();
 
         doThrow(new RuntimeException("Simulated"))
-                .when(orderRepository).changeOrderStatus(orderId, OrderStatus.EXPIRED);
+                .when(orderRepository).expireOrder(orderId);
 
         //act
         assertThrows(RuntimeException.class,

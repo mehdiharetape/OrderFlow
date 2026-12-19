@@ -6,6 +6,10 @@ import com.example.order_flow.exceptions.IllegalOrNullArgumentException;
 import com.example.order_flow.exceptions.InventoryNotFoundException;
 import com.example.order_flow.repository.orderflow.InventoryRepository;
 import com.example.order_flow.service.InventoryService;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -13,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.BDDMockito.given;
@@ -27,7 +32,7 @@ public class GetInventoryByIdUnitTests {
     private InventoryService service;
 
     @Test
-    public void getInventoryByIdHappyFlow(){
+    void getInventoryByIdHappyFlow(){
         Integer id = 2004;
         Inventory inventory = new Inventory(id);
         inventory.setProductId(1001);
@@ -47,24 +52,8 @@ public class GetInventoryByIdUnitTests {
         assertEquals(7, result.getAvailable());
     }
 
-    @Test //null id
-    public void nullInventoryIdTest(){
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> service.getInventoryById(null));
-
-        verify(inventoryRepository, never()).findById(null);
-    }
-
-    @Test //null id
-    public void invalidInventoryIdTest(){
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> service.getInventoryById(1999));
-
-        verify(inventoryRepository, never()).findById(1999);
-    }
-
     @Test //inventory not found
-    public void inventoryNotFoundTest(){
+    void inventoryNotFoundTest(){
         given(inventoryRepository.findById(2007))
                 .willReturn(Optional.empty());
 

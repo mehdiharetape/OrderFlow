@@ -1,14 +1,41 @@
 package com.example.order_flow.advices;
 
 import com.example.order_flow.exceptions.*;
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.util.HashMap;
+import java.util.Map;
 
 @RestControllerAdvice
 public class ControllerAdviceExceptions {
 
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, String>> handleValidation(
+            MethodArgumentNotValidException ex)
+    {
+        Map<String, String> errors = new HashMap<>();
+        ex.getBindingResult().getFieldErrors()
+                .forEach(e -> errors.put(e.getField(), e.getDefaultMessage()));
+        return ResponseEntity.badRequest().body(errors);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<Map<String, String>> handleValidation(
+            ConstraintViolationException ex)
+    {
+        Map<String, String> errors = new HashMap<>();
+        ex.getConstraintViolations().forEach(
+                e -> errors.put(e.getPropertyPath().toString(),
+                        e.getMessage()));
+        return ResponseEntity.badRequest().body(errors);
+    }
+
+    //-----------------
     @ExceptionHandler(IllegalOrNullArgumentException.class)
     public ResponseEntity<String> handleIllegalOrNullArgumentException(){
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
@@ -17,7 +44,7 @@ public class ControllerAdviceExceptions {
 
     @ExceptionHandler(ProductExistsException.class)
     public ResponseEntity<String> handleProductExistsException(){
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+        return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body("This product already exist!");
     }
 
@@ -29,7 +56,7 @@ public class ControllerAdviceExceptions {
 
     @ExceptionHandler(InventoryProductExistException.class)
     public ResponseEntity<String> handleInventoryProductExistException(){
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+        return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body("Inventory for this product already exist!");
     }
 
@@ -41,7 +68,7 @@ public class ControllerAdviceExceptions {
 
     @ExceptionHandler(InvalidQuantityChangeException.class)
     public ResponseEntity<String> handleInvalidQuantityChangeException(){
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body("Invalid amount to change quantity!");
     }
 
@@ -95,7 +122,7 @@ public class ControllerAdviceExceptions {
     @ExceptionHandler(DuplicateProductInOrderException.class)
     public ResponseEntity<String> handleDuplicateProductInOrderException(
             DuplicateProductInOrderException ex){
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+        return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(ex.getMessage());
     }
 
@@ -127,7 +154,7 @@ public class ControllerAdviceExceptions {
     public ResponseEntity<String> handlePaymentNotFoundException(
             PaymentNotFoundException ex)
     {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ex.getMessage());
     }
 

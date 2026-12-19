@@ -91,7 +91,7 @@ public class RefundMockGatewayUnitTests
                 .refund(payReference);
 
         assertTrue(result.getTransactionReference().contains("REFUND-SUCCESS-"));
-        assertEquals(RefundGatewayStatus.SUCCESS, result.getRefundGatewayStatus());
+        assertEquals(RefundGatewayStatus.SUCCESS, result.getStatus());
         assertNotNull(result.getCreatedAt());
         assertEquals(paymentTransaction.getAmount(), result.getAmount());
 
@@ -222,7 +222,7 @@ public class RefundMockGatewayUnitTests
                 .refund(payReference);
 
         assertTrue(result.getTransactionReference().contains("REFUND-FAILED-"));
-        assertEquals(RefundGatewayStatus.FAILED, result.getRefundGatewayStatus());
+        assertEquals(RefundGatewayStatus.FAILED, result.getStatus());
         assertNotNull(result.getCreatedAt());
         assertEquals(paymentTransaction.getAmount(), result.getAmount());
 
@@ -308,7 +308,7 @@ public class RefundMockGatewayUnitTests
                 .refund(payReference);
 
         assertTrue(result.getTransactionReference().contains("REFUND-FAILED-"));
-        assertEquals(RefundGatewayStatus.FAILED, result.getRefundGatewayStatus());
+        assertEquals(RefundGatewayStatus.FAILED, result.getStatus());
         assertNotNull(result.getCreatedAt());
         assertEquals(paymentTransaction.getAmount(), result.getAmount());
 
@@ -352,7 +352,7 @@ public class RefundMockGatewayUnitTests
                 .refund(payReference);
 
         assertTrue(result.getTransactionReference().contains("REFUND-FAILED-"));
-        assertEquals(RefundGatewayStatus.FAILED, result.getRefundGatewayStatus());
+        assertEquals(RefundGatewayStatus.FAILED, result.getStatus());
         assertNotNull(result.getCreatedAt());
         assertEquals(paymentTransaction.getAmount(), result.getAmount());
 
@@ -439,7 +439,7 @@ public class RefundMockGatewayUnitTests
                 .refund(payReference);
 
         assertTrue(result.getTransactionReference().contains("REFUND-FAILED-"));
-        assertEquals(RefundGatewayStatus.FAILED, result.getRefundGatewayStatus());
+        assertEquals(RefundGatewayStatus.FAILED, result.getStatus());
         assertNotNull(result.getCreatedAt());
         assertEquals(paymentTransaction.getAmount(), result.getAmount());
 
@@ -483,7 +483,7 @@ public class RefundMockGatewayUnitTests
                 .refund(payReference);
 
         assertTrue(result.getTransactionReference().contains("REFUND-FAILED-"));
-        assertEquals(RefundGatewayStatus.FAILED, result.getRefundGatewayStatus());
+        assertEquals(RefundGatewayStatus.FAILED, result.getStatus());
         assertNotNull(result.getCreatedAt());
         assertEquals(paymentTransaction.getAmount(), result.getAmount());
 

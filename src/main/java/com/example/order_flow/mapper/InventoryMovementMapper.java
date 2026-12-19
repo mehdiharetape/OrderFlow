@@ -15,7 +15,7 @@ public class InventoryMovementMapper {
         im.setOrderId(dto.getOrderId());
         im.setProductId(dto.getProductId());
         im.setPhysicalChange(dto.getPhysicalChange());
-        im.setReserveChange(dto.getReservedChange());
+        im.setReservedChange(dto.getReservedChange());
         im.setCreatedAt(dto.getCreatedAt());
         im.setReason(dto.getReason());
 

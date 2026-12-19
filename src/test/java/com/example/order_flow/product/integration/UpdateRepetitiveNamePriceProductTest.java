@@ -22,7 +22,7 @@ public class UpdateRepetitiveNamePriceProductTest {
         Integer productId = 1001;
         var updateDto = new UpdateProductNamePriceDto();
         updateDto.setName("Test-2");
-        updateDto.setNewtPrice(10.65);
+        updateDto.setNewPrice(10.65);
 
         assertThrows(ProductExistsException.class,
                 () -> service.updateNamePrice(productId, updateDto));

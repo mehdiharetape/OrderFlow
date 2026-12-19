@@ -1,35 +1,66 @@
 package com.example.order_flow.inventory.integration;
 
-import com.example.order_flow.dto.inventory.InventoryDetailResponseDto;
-import com.example.order_flow.exceptions.InventoryNotFoundException;
-import com.example.order_flow.service.InventoryService;
+import com.example.order_flow.entity.Inventory;
+import com.example.order_flow.entity.Product;
+import com.example.order_flow.entity.enums.ProductStatus;
+import com.example.order_flow.repository.orderflow.InventoryRepository;
+import com.example.order_flow.repository.orderflow.ProductRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
-import static org.junit.jupiter.api.Assertions.*;
+import java.math.BigDecimal;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
 public class GetInventoryByIdIntegrationTests {
     @Autowired
-    private InventoryService service;
+    private MockMvc mockMvc;
+    @Autowired
+    private InventoryRepository inventoryRepository;
+    @Autowired
+    private ProductRepository productRepository;
 
-    @Test
-    public void getInventoryByIdHappyFlow(){
-        Integer id = 2008;
+    private Integer inventoryId;
+    private Integer productId;
 
-        InventoryDetailResponseDto result =
-                service.getInventoryById(id);
+    @BeforeEach
+    void setUp(){
+        Product product = new Product();
+        product.setName("TEST-INVENTORY");
+        product.setStatus(ProductStatus.ACTIVE);
+        product.setCurrentPrice(BigDecimal.valueOf(80.45));
 
-        assertEquals(id, result.getInventoryId());
-        assertEquals(6, result.getAvailable());
+        Product saves = productRepository.save(product);
+        productId = saves.getProductId();
+
+        Inventory inventory = new Inventory();
+        inventory.setProductId(productId);
+        inventory.setReservedQuantity(3);
+        inventory.setTotalQuantity(10);
+
+        inventoryId = inventoryRepository.save(inventory).getInventoryId();
     }
 
-
     @Test
-    public void inventoryNotFoundTest(){
-        Integer id = 200000;
-        assertThrows(InventoryNotFoundException.class,
-                () -> service.getInventoryById(id));
+    public void getInventoryByIdHappyFlow()
+            throws Exception
+    {
+        mockMvc.perform(get("/inventory/{inventoryId}", inventoryId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inventoryId").value(inventoryId))
+                .andExpect(jsonPath("$.productId").value(productId))
+                .andExpect(jsonPath("$.totalQuantity").value(10))
+                .andExpect(jsonPath("$.reservedQuantity").value(3))
+                .andExpect(jsonPath("$.available").value(7));
     }
 }

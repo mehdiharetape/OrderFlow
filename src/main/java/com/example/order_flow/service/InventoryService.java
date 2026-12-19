@@ -12,7 +12,7 @@ import com.example.order_flow.mapper.InventoryMapper;
 import com.example.order_flow.repository.orderflow.InventoryRepository;
 import com.example.order_flow.repository.orderflow.ProductRepository;
 import com.example.order_flow.utils.records.InventoryResult;
-import com.example.order_flow.validation.InventoryValidation;
+import com.example.order_flow.validation.OrderValidation;
 import com.example.order_flow.validation.ProductValidation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -46,7 +46,6 @@ public class InventoryService {
     @Transactional
     public InventoryResult createInventory(CreateInventoryDto inventoryDto)
     {
-        InventoryValidation.createInventoryValidation(inventoryDto);
 
         int productId = inventoryDto.getProductId();
         int totalQuantity = inventoryDto.getTotalQuantity();
@@ -78,8 +77,8 @@ public class InventoryService {
     }
 
     //get inventory by id
-    public InventoryDetailResponseDto getInventoryById(Integer inventoryId){
-        InventoryValidation.inventoryIdValidation(inventoryId);
+    public InventoryDetailResponseDto getInventoryById(Integer inventoryId)
+    {
 
         Inventory inventory = inventoryRepository.findById(inventoryId)
                         .orElseThrow(InventoryNotFoundException::new);
@@ -89,7 +88,6 @@ public class InventoryService {
 
     //get inventory by product id
     public InventoryDetailResponseDto getInventoryByProductId(Integer productId){
-        ProductValidation.productIdValidation(productId);
 
         if(!productRepository.existsById(productId))
             throw new ProductNotFoundException();
@@ -114,29 +112,21 @@ public class InventoryService {
 
     //change total quantity
     @Transactional
-    public InventoryResult changeTotalQuantity(
-            Integer productId, ChangeTotalQuantityDto changeDto)
-    {
-        ProductValidation.productIdValidation(productId);
-
-        Inventory inventory = inventoryRepository.findByProductId(productId)
-                .orElseThrow(InventoryNotFoundForProductException::new);
+    public InventoryResult changeTotalQuantity(ChangeTotalQuantityDto changeDto) {
 
         int changeAmount = changeDto.getAmount();
-        int totalQuantity = inventory.getTotalQuantity();
-        //changeAmount can be + or -
-        int newAmount = totalQuantity + changeAmount;
-        if(newAmount < inventory.getReservedQuantity())
-            throw new InvalidQuantityChangeException();
+
+        Inventory inventory = inventoryRepository.findByProductId(changeDto.getProductId())
+                .orElseThrow(InventoryNotFoundForProductException::new);
 
         int changeResult = inventoryRepository
-                .changeTotalQuantity(inventory.getInventoryId(), newAmount);
-        if(changeResult != 1)
-            throw new InventoryFailException("Can't change total quantity at this moment!");
+                .changeTotalQuantity(inventory.getInventoryId(), changeAmount);
+        if (changeResult == 0)
+            throw new InvalidQuantityChangeException();
 
         CreateMovementDto dto = new CreateMovementDto();
         dto.setOrderId(null);
-        dto.setProductId(productId);
+        dto.setProductId(changeDto.getProductId());
         dto.setPhysicalChange(changeAmount);
         dto.setReservedChange(0);
         LocalDateTime createdAt = LocalDateTime.now(clock);
@@ -147,30 +137,28 @@ public class InventoryService {
         return new InventoryResult(inventory.getInventoryId(), movementId);
     }
 
-    //reservation - ****
+    //reservation
     @Transactional
     public InventoryResult reservation(Integer productId,
                                        ReservationChangeDto reserveDto)
     {
+        if (reserveDto == null)
+            throw new IllegalOrNullArgumentException();
+
         ProductValidation.productIdValidation(productId);
+        OrderValidation.orderIdValidation(reserveDto.getOrderId());
+
+        Integer reserveAmount = reserveDto.getReserveAmount();
+        if(reserveAmount == null || reserveAmount <= 0)
+            throw new IllegalOrNullArgumentException();
 
         Inventory inventory = inventoryRepository.findByProductId(productId)
                 .orElseThrow(InventoryNotFoundForProductException::new);
 
-        int reserveAmount = reserveDto.getReserveAmount();
-        if(reserveAmount <= 0)
-            throw new IllegalOrNullArgumentException();
-
-        int reserved = inventory.getReservedQuantity();
-        int availableAmount = inventory.getTotalQuantity() - reserved;
-        if(availableAmount < reserveAmount)
+        int changeResult = inventoryRepository.reserveQuantity(
+                inventory.getInventoryId(), reserveAmount);
+        if(changeResult == 0)
             throw new InvalidReservationAmountException();
-
-        int newReservedQuantity = reserved + reserveAmount;
-        int changeResult = inventoryRepository.changeReservedQuantity(
-                inventory.getInventoryId(), newReservedQuantity);
-        if(changeResult != 1)
-            throw new InventoryFailException("Can't reserve at this moment!");
 
         CreateMovementDto dto = new CreateMovementDto();
         dto.setOrderId(reserveDto.getOrderId());
@@ -190,24 +178,23 @@ public class InventoryService {
     public InventoryResult cancelReservation(Integer productId,
                                              ReservationChangeDto reserveDto)
     {
+        if (reserveDto == null)
+            throw new IllegalOrNullArgumentException();
+
         ProductValidation.productIdValidation(productId);
+        OrderValidation.orderIdValidation(reserveDto.getOrderId());
+
+        Integer cancelAmount = reserveDto.getReserveAmount();
+        if(cancelAmount == null || cancelAmount <= 0)
+            throw new IllegalOrNullArgumentException();
 
         Inventory inventory = inventoryRepository.findByProductId(productId)
                 .orElseThrow(InventoryNotFoundForProductException::new);
 
-        int cancelAmount = reserveDto.getReserveAmount();
-        if(cancelAmount <= 0)
-            throw new IllegalOrNullArgumentException();
-
-        int reserved = inventory.getReservedQuantity();
-        if(cancelAmount > reserved)
+        int changeResult = inventoryRepository
+                .cancelReserveQuantity(inventory.getInventoryId(), cancelAmount);
+        if(changeResult ==0)
             throw new InvalidReservationAmountException();
-
-        int newReservedQuantity = reserved - cancelAmount;
-        int changeResult = inventoryRepository.changeReservedQuantity(inventory.getInventoryId(),
-                newReservedQuantity);
-        if(changeResult != 1)
-            throw new InventoryFailException("Can't cancel reservation at this moment!");
 
         CreateMovementDto dto = new CreateMovementDto();
         dto.setOrderId(reserveDto.getOrderId());

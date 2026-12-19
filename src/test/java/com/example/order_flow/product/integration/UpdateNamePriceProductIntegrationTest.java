@@ -26,7 +26,7 @@ public class UpdateNamePriceProductIntegrationTest {
         Integer productId = 1001;
         var updateDto = new UpdateProductNamePriceDto();
         updateDto.setName("Test-Product-Update");
-        updateDto.setNewtPrice(59.32);
+        updateDto.setNewPrice(59.32);
 
         Optional<Product> oldProduct = repository.findById(productId);
         service.updateNamePrice(productId, updateDto);
@@ -42,7 +42,7 @@ public class UpdateNamePriceProductIntegrationTest {
         Integer productId = 10000;
         var updateDto = new UpdateProductNamePriceDto();
         updateDto.setName("Test-Price-Changed");
-        updateDto.setNewtPrice(50.32);
+        updateDto.setNewPrice(50.32);
 
         assertThrows(ProductNotFoundException.class,
                 () -> service.updateNamePrice(productId, updateDto));

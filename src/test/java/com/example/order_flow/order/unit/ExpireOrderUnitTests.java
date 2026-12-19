@@ -89,7 +89,7 @@ public class ExpireOrderUnitTests {
 
         given(orderRepository.findById(orderId)).willReturn(Optional.of(order));
         given(orderItemRepository.findAllByOrderId(orderId)).willReturn(List.of(oi1, oi2));
-        when(orderRepository.changeOrderStatus(orderId, OrderStatus.EXPIRED))
+        when(orderRepository.expireOrder(orderId))
                 .thenReturn(1);
 
         //act
@@ -112,7 +112,7 @@ public class ExpireOrderUnitTests {
         assertEquals(1, captor.getValue().getReserveAmount());
         assertEquals(orderId, captor.getValue().getOrderId());
 
-        verify(orderRepository).changeOrderStatus(orderId, OrderStatus.EXPIRED);
+        verify(orderRepository).expireOrder(orderId);
     }
 
     @Test
@@ -138,7 +138,7 @@ public class ExpireOrderUnitTests {
 
         given(orderRepository.findById(orderId)).willReturn(Optional.of(order));
         given(orderItemRepository.findAllByOrderId(orderId)).willReturn(List.of(oi1, oi2));
-        when(orderRepository.changeOrderStatus(orderId, OrderStatus.EXPIRED))
+        when(orderRepository.expireOrder(orderId))
                 .thenReturn(0);
 
         //act
@@ -151,7 +151,7 @@ public class ExpireOrderUnitTests {
         verify(orderRepository).findById(orderId);
         verify(orderItemRepository).findAllByOrderId(orderId);
 
-        verify(orderRepository).changeOrderStatus(orderId, OrderStatus.EXPIRED);
+        verify(orderRepository).expireOrder(orderId);
     }
 
     @Test
@@ -170,8 +170,7 @@ public class ExpireOrderUnitTests {
 
         verify(orderRepository).findById(orderId);
         verify(orderItemRepository, never()).findAllByOrderId(orderId);
-        verify(orderRepository, never()).changeOrderStatus(anyInt(),
-                any(OrderStatus.class));
+        verify(orderRepository, never()).expireOrder(anyInt());
     }
 
     @Test
@@ -190,8 +189,7 @@ public class ExpireOrderUnitTests {
 
         verify(orderRepository).findById(orderId);
         verify(orderItemRepository, never()).findAllByOrderId(orderId);
-        verify(orderRepository, never()).changeOrderStatus(anyInt(),
-                any(OrderStatus.class));
+        verify(orderRepository, never()).expireOrder(anyInt());
     }
 
     @Test
@@ -206,8 +204,7 @@ public class ExpireOrderUnitTests {
 
         verify(orderRepository).findById(orderId);
         verify(orderItemRepository, never()).findAllByOrderId(anyInt());
-        verify(orderRepository, never()).changeOrderStatus(anyInt(),
-                any(OrderStatus.class));
+        verify(orderRepository, never()).expireOrder(anyInt());
     }
 
     @Test
@@ -217,8 +214,7 @@ public class ExpireOrderUnitTests {
 
         verify(orderRepository, never()).findById(anyInt());
         verify(orderItemRepository, never()).findAllByOrderId(anyInt());
-        verify(orderRepository, never()).changeOrderStatus(anyInt(),
-                any(OrderStatus.class));
+        verify(orderRepository, never()).expireOrder(anyInt());
     }
 
     @Test
@@ -228,7 +224,6 @@ public class ExpireOrderUnitTests {
 
         verify(orderRepository, never()).findById(anyInt());
         verify(orderItemRepository, never()).findAllByOrderId(anyInt());
-        verify(orderRepository, never()).changeOrderStatus(anyInt(),
-                any(OrderStatus.class));
+        verify(orderRepository, never()).expireOrder(anyInt());
     }
 }

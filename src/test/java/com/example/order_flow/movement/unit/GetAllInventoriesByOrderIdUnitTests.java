@@ -33,7 +33,7 @@ public class GetAllInventoriesByOrderIdUnitTests {
         im1.setOrderId(oid);
         im1.setProductId(1001);
         im1.setPhysicalChange(0);
-        im1.setReserveChange(3);
+        im1.setReservedChange(3);
         im1.setCreatedAt(LocalDateTime.now());
         im1.setReason(MovementReason.RESERVATION);
 
@@ -41,7 +41,7 @@ public class GetAllInventoriesByOrderIdUnitTests {
         im2.setOrderId(oid);
         im2.setProductId(1002);
         im2.setPhysicalChange(3);
-        im2.setReserveChange(0);
+        im2.setReservedChange(0);
         im2.setCreatedAt(LocalDateTime.now());
         im2.setReason(MovementReason.RESERVATION);
 
