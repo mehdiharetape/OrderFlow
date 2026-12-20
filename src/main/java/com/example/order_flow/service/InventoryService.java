@@ -6,7 +6,6 @@ import com.example.order_flow.dto.inventory.InventoryDetailResponseDto;
 import com.example.order_flow.dto.inventory.ReservationChangeDto;
 import com.example.order_flow.dto.movement.CreateMovementDto;
 import com.example.order_flow.entity.Inventory;
-import com.example.order_flow.entity.enums.MovementReason;
 import com.example.order_flow.exceptions.*;
 import com.example.order_flow.mapper.InventoryMapper;
 import com.example.order_flow.repository.orderflow.InventoryRepository;
@@ -62,15 +61,9 @@ public class InventoryService {
 
         Integer movementId = null;
         if(totalQuantity != 0){
-            CreateMovementDto dto = new CreateMovementDto();
-            dto.setOrderId(null);
-            dto.setProductId(productId);
-            dto.setPhysicalChange(totalQuantity);
-            dto.setReservedChange(0);
             LocalDateTime createdAt = LocalDateTime.now(clock);
-            dto.setCreatedAt(createdAt);
-            dto.setReason(MovementReason.INITIAL_STOCK);
-            movementId = movementService.createInventoryMovement(dto);
+            movementId = movementService.createInventoryMovement(
+                    CreateMovementDto.initialStock(productId, totalQuantity, createdAt));
         }
 
         return new InventoryResult(inventoryId, movementId);
@@ -124,15 +117,9 @@ public class InventoryService {
         if (changeResult == 0)
             throw new InvalidQuantityChangeException();
 
-        CreateMovementDto dto = new CreateMovementDto();
-        dto.setOrderId(null);
-        dto.setProductId(changeDto.getProductId());
-        dto.setPhysicalChange(changeAmount);
-        dto.setReservedChange(0);
         LocalDateTime createdAt = LocalDateTime.now(clock);
-        dto.setCreatedAt(createdAt);
-        dto.setReason(MovementReason.CHANGE_TOTAL_QUANTITY);
-        Integer movementId = movementService.createInventoryMovement(dto);
+        Integer movementId = movementService.createInventoryMovement(
+                CreateMovementDto.changeTotalQuantity(changeDto.getProductId(), changeAmount, createdAt));
 
         return new InventoryResult(inventory.getInventoryId(), movementId);
     }
@@ -160,15 +147,10 @@ public class InventoryService {
         if(changeResult == 0)
             throw new InvalidReservationAmountException();
 
-        CreateMovementDto dto = new CreateMovementDto();
-        dto.setOrderId(reserveDto.getOrderId());
-        dto.setProductId(productId);
-        dto.setPhysicalChange(0);
-        dto.setReservedChange(reserveAmount);
         LocalDateTime createdAt = LocalDateTime.now(clock);
-        dto.setCreatedAt(createdAt);
-        dto.setReason(MovementReason.RESERVATION);
-        Integer movementId = movementService.createInventoryMovement(dto);
+        Integer movementId = movementService.createInventoryMovement(
+                CreateMovementDto.reservation(reserveDto.getOrderId(), productId, reserveAmount,
+                        createdAt));
 
         return new InventoryResult(inventory.getInventoryId(), movementId);
     }
@@ -193,18 +175,13 @@ public class InventoryService {
 
         int changeResult = inventoryRepository
                 .cancelReserveQuantity(inventory.getInventoryId(), cancelAmount);
-        if(changeResult ==0)
+        if(changeResult == 0)
             throw new InvalidReservationAmountException();
 
-        CreateMovementDto dto = new CreateMovementDto();
-        dto.setOrderId(reserveDto.getOrderId());
-        dto.setProductId(productId);
-        dto.setPhysicalChange(0);
-        dto.setReservedChange(-cancelAmount);
         LocalDateTime createdAt = LocalDateTime.now(clock);
-        dto.setCreatedAt(createdAt);
-        dto.setReason(MovementReason.CANCEL_RESERVATION);
-        Integer movementId = movementService.createInventoryMovement(dto);
+        Integer movementId = movementService.createInventoryMovement(
+                CreateMovementDto.cancelReservation(reserveDto.getOrderId(), productId, cancelAmount,
+                        createdAt));
 
         return new InventoryResult(inventory.getInventoryId(), movementId);
     }

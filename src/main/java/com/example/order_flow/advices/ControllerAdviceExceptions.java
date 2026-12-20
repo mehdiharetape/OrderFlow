@@ -36,6 +36,20 @@ public class ControllerAdviceExceptions {
     }
 
     //-----------------
+    @ExceptionHandler(DuplicateMovementException.class)
+    public ResponseEntity<String> handleDuplicateMovementException(
+            DuplicateMovementException ex){
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidMovementException.class)
+    public ResponseEntity<String> handleIllegalReservationReasonException(
+            InvalidMovementException ex){
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ex.getMessage());
+    }
+
     @ExceptionHandler(IllegalOrNullArgumentException.class)
     public ResponseEntity<String> handleIllegalOrNullArgumentException(){
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)

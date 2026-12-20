@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -125,25 +126,10 @@ public class ReservationUnitTests {
                 any(CreateMovementDto.class));
     }
 
-    //zero or negative reservation amount *
-    @Test
-    void nullReservationAmountTest(){
-        Integer pid = 1001;
-        ReservationChangeDto dto = new ReservationChangeDto();
-        dto.setOrderId(3001);
-
-        //act
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> service.reservation(pid, dto));
-
-        verify(inventoryRepository, never()).findByProductId(anyInt());
-        verify(movementService, never()).createInventoryMovement(any(CreateMovementDto.class));
-        verify(inventoryRepository, never()).reserveQuantity(anyInt(), anyInt());
-    }
-
     @ParameterizedTest
+    @NullSource
     @ValueSource(ints = {0, -1})
-    void negativeOrZeroReservationAmountTest(int amount){
+    void negativeOrZeroOrNullReservationAmountTest(Integer amount){
         Integer pid = 1001;
         ReservationChangeDto dto = new ReservationChangeDto();
         dto.setOrderId(3001);
@@ -158,25 +144,11 @@ public class ReservationUnitTests {
         verify(inventoryRepository, never()).reserveQuantity(anyInt(), anyInt());
     }
 
-    //null product id *
-    @Test
-    void nullProductIdTest(){
-        ReservationChangeDto dto = new ReservationChangeDto();
-        dto.setOrderId(3001);
-        dto.setReserveAmount(3);
-
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> service.reservation(null, dto));
-
-        verify(inventoryRepository, never()).findByProductId(anyInt());
-        verify(movementService, never()).createInventoryMovement(any(CreateMovementDto.class));
-        verify(inventoryRepository, never()).reserveQuantity(anyInt(), anyInt());
-    }
-
     //invalid product id *
     @ParameterizedTest
+    @NullSource
     @ValueSource(ints = {-1, 999})
-    void invalidProductIdTest(int productId){
+    void invalidProductIdTest(Integer productId){
         ReservationChangeDto dto = new ReservationChangeDto();
         dto.setOrderId(3001);
         dto.setReserveAmount(3);
@@ -221,25 +193,12 @@ public class ReservationUnitTests {
 
     //invalid or null order id
     @ParameterizedTest
+    @NullSource
     @ValueSource(ints = {-1, 2999})
-    void reservationInvalidOrderId(int orderId){
+    void reservationInvalidOrderId(Integer orderId){
         Integer pid = 1001;
         ReservationChangeDto dto = new ReservationChangeDto();
         dto.setOrderId(orderId);
-        dto.setReserveAmount(3);
-
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> service.reservation(pid, dto));
-
-        verify(inventoryRepository, never()).findByProductId(anyInt());
-        verify(movementService, never()).createInventoryMovement(any(CreateMovementDto.class));
-        verify(inventoryRepository, never()).reserveQuantity(anyInt(), anyInt());
-    }
-
-    @Test
-    void nullOrderId(){
-        Integer pid = 1001;
-        ReservationChangeDto dto = new ReservationChangeDto();
         dto.setReserveAmount(3);
 
         assertThrows(IllegalOrNullArgumentException.class,

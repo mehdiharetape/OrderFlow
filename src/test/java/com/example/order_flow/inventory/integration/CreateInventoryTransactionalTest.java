@@ -54,8 +54,6 @@ public class CreateInventoryTransactionalTest {
     @AfterEach
     void cleanUp(){
         movementRepository.deleteAll(movementsOfProduct());
-        inventoryRepository.deleteById(inventoryRepository
-                .findByProductId(productId).get().getInventoryId());
         productRepository.deleteById(productId);
     }
 

@@ -3,16 +3,22 @@ package com.example.order_flow.movement.unit;
 import com.example.order_flow.dto.movement.CreateMovementDto;
 import com.example.order_flow.entity.InventoryMovement;
 import com.example.order_flow.entity.enums.MovementReason;
-import com.example.order_flow.exceptions.IllegalOrNullArgumentException;
-import com.example.order_flow.exceptions.OrderNotFoundException;
+import com.example.order_flow.exceptions.*;
 import com.example.order_flow.repository.orderflow.InventoryMovementRepository;
 import com.example.order_flow.repository.orderflow.OrderRepository;
+import com.example.order_flow.repository.orderflow.ProductRepository;
 import com.example.order_flow.service.InventoryMovementService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 
 import java.time.LocalDateTime;
 
@@ -27,191 +33,225 @@ public class CreateInventoryMovementUnitTest {
     private InventoryMovementRepository movementRepository;
     @Mock
     private OrderRepository orderRepository;
+    @Mock
+    private ProductRepository productRepository;
     @InjectMocks
     private InventoryMovementService movementService;
+    private static final LocalDateTime T =
+            LocalDateTime.of(2026, 11, 1, 10, 0);
 
+    //null dto
     @Test
-    public void createInventoryMovementHappyFlow()
-    {
-        CreateMovementDto dto = new CreateMovementDto();
-        dto.setOrderId(3001);
-        dto.setProductId(1001);
-        dto.setPhysicalChange(0);
-        dto.setReservedChange(2);
-        dto.setCreatedAt(LocalDateTime.now());
-        dto.setReason(MovementReason.RESERVATION);
-
-        given(orderRepository.existsById(3001)).willReturn(true);
-        when(movementRepository.save(any(InventoryMovement.class)))
-                .thenAnswer(invocation -> {
-                    InventoryMovement save = invocation.getArgument(0);
-                    save.setInventoryMovementId(5001);
-                    return save;
-                });
-
-        Integer id = movementService.createInventoryMovement(dto);
-
-        assertNotNull(id);
-        assertEquals(5001, id);
-
-        verify(movementRepository).save(any(InventoryMovement.class));
-        verify(orderRepository).existsById(3001);
-    }
-
-    //create initial inventory without order
-    @Test
-    public void createInitialInventoryWithoutOrder(){
-        CreateMovementDto dto = new CreateMovementDto();
-        dto.setOrderId(null);
-        dto.setProductId(1001);
-        dto.setPhysicalChange(2);
-        dto.setReservedChange(0);
-        dto.setCreatedAt(LocalDateTime.now());
-        dto.setReason(MovementReason.INITIAL_STOCK);
-
-        when(movementRepository.save(any(InventoryMovement.class)))
-                .thenAnswer(invocation -> {
-                    InventoryMovement save = invocation.getArgument(0);
-                    save.setInventoryMovementId(5001);
-                    return save;
-                });
-
-        Integer id = movementService.createInventoryMovement(dto);
-
-        assertNotNull(id);
-        assertEquals(5001, id);
-
-        verify(movementRepository).save(any(InventoryMovement.class));
-        verify(orderRepository, never()).existsById(3500);
-    }
-
-    //create movement for change quantity without order
-    @Test
-    public void changeInventoryQuantityWithoutOrder(){
-        CreateMovementDto dto = new CreateMovementDto();
-        dto.setOrderId(null);
-        dto.setProductId(1001);
-        dto.setPhysicalChange(2);
-        dto.setReservedChange(0);
-        dto.setCreatedAt(LocalDateTime.now());
-        dto.setReason(MovementReason.CHANGE_TOTAL_QUANTITY);
-
-        when(movementRepository.save(any(InventoryMovement.class)))
-                .thenAnswer(invocation -> {
-                    InventoryMovement save = invocation.getArgument(0);
-                    save.setInventoryMovementId(5001);
-                    return save;
-                });
-
-        Integer id = movementService.createInventoryMovement(dto);
-
-        assertNotNull(id);
-        assertEquals(5001, id);
-
-        verify(movementRepository).save(any(InventoryMovement.class));
-        verify(orderRepository, never()).existsById(3500);
-    }
-
-    //null order id for not initial stock or change quantity reason
-    @Test
-    public void createInventoryMovementWithoutOrderAnotherReason(){
-        CreateMovementDto dto = new CreateMovementDto();
-        dto.setOrderId(null);
-        dto.setProductId(1001);
-        dto.setPhysicalChange(0);
-        dto.setReservedChange(2);
-        dto.setCreatedAt(LocalDateTime.now());
-        dto.setReason(MovementReason.RESERVATION);
-
+    void nullCreateMovementDto(){
         assertThrows(IllegalOrNullArgumentException.class,
-                () -> movementService.createInventoryMovement(dto));
+                () -> movementService.createInventoryMovement(null));
 
-        verify(movementRepository, never()).save(any(InventoryMovement.class));
-    }
-
-    //null reason
-    @Test
-    public void nullMovementReasonTest(){
-        CreateMovementDto dto = new CreateMovementDto();
-        dto.setOrderId(3001);
-        dto.setProductId(1001);
-        dto.setPhysicalChange(0);
-        dto.setReservedChange(2);
-        dto.setCreatedAt(LocalDateTime.now());
-        dto.setReason(null);
-
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> movementService.createInventoryMovement(dto));
-
-        verify(movementRepository, never()).save(any(InventoryMovement.class));
-    }
-    //null created at
-    @Test
-    public void nullCreatedAtTest(){
-        CreateMovementDto dto = new CreateMovementDto();
-        dto.setOrderId(3001);
-        dto.setProductId(1001);
-        dto.setPhysicalChange(0);
-        dto.setReservedChange(2);
-        dto.setCreatedAt(null);
-        dto.setReason(MovementReason.RESERVATION);
-
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> movementService.createInventoryMovement(dto));
-
-        verify(movementRepository, never()).save(any(InventoryMovement.class));
+        verify(orderRepository,never()).existsById(anyInt());
+        verify(productRepository,never()).existsById(anyInt());
+        verify(movementRepository,never()).save(any(InventoryMovement.class));
     }
 
     //null or invalid product id
-    @Test
-    public void nullProductIdTest(){
-        CreateMovementDto dto = new CreateMovementDto();
-        dto.setOrderId(3001);
-        dto.setProductId(null);
-        dto.setPhysicalChange(0);
-        dto.setReservedChange(2);
-        dto.setCreatedAt(LocalDateTime.now());
-        dto.setReason(MovementReason.RESERVATION);
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(ints = {-1, 999})
+    void productIdNegativeOrInvalid(Integer productId){
+        CreateMovementDto dto = dto(3001, productId, 0, 2,
+                T, MovementReason.RESERVATION);
 
         assertThrows(IllegalOrNullArgumentException.class,
                 () -> movementService.createInventoryMovement(dto));
 
-        verify(movementRepository, never()).save(any(InventoryMovement.class));
+        verify(orderRepository,never()).existsById(anyInt());
+        verify(productRepository,never()).existsById(anyInt());
+        verify(movementRepository,never()).save(any(InventoryMovement.class));
     }
 
+    //invalid movement dto
     @Test
-    public void invalidProductIdTest(){
-        CreateMovementDto dto = new CreateMovementDto();
-        dto.setOrderId(3001);
-        dto.setProductId(999);
-        dto.setPhysicalChange(0);
-        dto.setReservedChange(2);
-        dto.setCreatedAt(LocalDateTime.now());
-        dto.setReason(MovementReason.RESERVATION);
+    void invalidCreateMovementDto(){
+        CreateMovementDto dto = dto(3001, 1001, 0, -2,
+                T, MovementReason.RESERVATION);
 
-        assertThrows(IllegalOrNullArgumentException.class,
+        assertThrows(InvalidMovementException.class,
                 () -> movementService.createInventoryMovement(dto));
 
-        verify(movementRepository, never()).save(any(InventoryMovement.class));
+        verify(orderRepository,never()).existsById(anyInt());
+        verify(productRepository,never()).existsById(anyInt());
+        verify(movementRepository,never()).save(any(InventoryMovement.class));
     }
 
-    //order not found
+    //product not found
     @Test
-    public void productNotFoundTest(){
-        CreateMovementDto dto = new CreateMovementDto();
-        dto.setOrderId(3500);
-        dto.setProductId(1001);
-        dto.setPhysicalChange(0);
-        dto.setReservedChange(2);
-        dto.setCreatedAt(LocalDateTime.now());
-        dto.setReason(MovementReason.RESERVATION);
+    void productNotFound(){
+        Integer productId = 99999;
+        CreateMovementDto dto = dto(3001, productId, 0, 2,
+                T, MovementReason.RESERVATION);
 
-        given(orderRepository.existsById(3500)).willReturn(false);
+        given(productRepository.existsById(productId))
+                .willReturn(false);
+
+        assertThrows(ProductNotFoundException.class,
+                () -> movementService.createInventoryMovement(dto));
+
+        verify(orderRepository,never()).existsById(anyInt());
+        verify(productRepository).existsById(productId);
+        verify(movementRepository,never()).save(any(InventoryMovement.class));
+    }
+
+    //not null order not exists
+    @Test
+    void orderIdIsNotNull_ButOrderNotExists(){
+        Integer productId = 1001;
+        Integer orderId = 88888;
+
+        CreateMovementDto dto = dto(orderId, productId, 0, 2,
+                T, MovementReason.RESERVATION);
+
+        given(productRepository.existsById(productId))
+                .willReturn(true);
+        given(orderRepository.existsById(orderId))
+                .willReturn(false);
 
         assertThrows(OrderNotFoundException.class,
                 () -> movementService.createInventoryMovement(dto));
 
-        verify(movementRepository, never()).save(any(InventoryMovement.class));
-        verify(orderRepository).existsById(3500);
+        verify(orderRepository).existsById(orderId);
+        verify(productRepository).existsById(productId);
+        verify(movementRepository,never()).save(any(InventoryMovement.class));
+    }
+
+    @Test
+    void successCreateMovement_NotNullOrder(){
+        Integer productId = 1001;
+        Integer orderId = 3001;
+
+        CreateMovementDto dto = dto(orderId, productId, 0, 2,
+                T, MovementReason.RESERVATION);
+
+        given(productRepository.existsById(productId))
+                .willReturn(true);
+        given(orderRepository.existsById(orderId))
+                .willReturn(true);
+        when(movementRepository.save(any(InventoryMovement.class)))
+                .thenAnswer(invocation -> {
+                    InventoryMovement result = invocation.getArgument(0);
+                    result.setInventoryMovementId(5001);
+                    return result;
+                });
+
+        Integer movementId = movementService.createInventoryMovement(dto);
+
+        //asserts
+        assertEquals(5001, movementId);
+
+        ArgumentCaptor<InventoryMovement> captor =
+                ArgumentCaptor.forClass(InventoryMovement.class);
+
+        verify(movementRepository).save(captor.capture());
+        assertEquals(orderId, captor.getValue().getOrderId());
+        assertEquals(productId, captor.getValue().getProductId());
+        assertEquals(0, captor.getValue().getPhysicalChange());
+        assertEquals(2, captor.getValue().getReservedChange());
+        assertEquals(T, captor.getValue().getCreatedAt());
+        assertEquals(MovementReason.RESERVATION, captor.getValue().getReason());
+
+        verify(orderRepository).existsById(orderId);
+        verify(productRepository).existsById(productId);
+    }
+
+    @Test
+    void successCreateMovement_nullOrder(){
+        Integer productId = 1001;
+
+        CreateMovementDto dto = dto(null, productId, 2, 0,
+                T, MovementReason.INITIAL_STOCK);
+
+        given(productRepository.existsById(productId))
+                .willReturn(true);
+        when(movementRepository.save(any(InventoryMovement.class)))
+                .thenAnswer(invocation -> {
+                    InventoryMovement result = invocation.getArgument(0);
+                    result.setInventoryMovementId(5001);
+                    return result;
+                });
+
+        Integer movementId = movementService.createInventoryMovement(dto);
+
+        //asserts
+        assertEquals(5001, movementId);
+
+        ArgumentCaptor<InventoryMovement> captor =
+                ArgumentCaptor.forClass(InventoryMovement.class);
+
+        verify(movementRepository).save(captor.capture());
+        assertNull(captor.getValue().getOrderId());
+        assertEquals(productId, captor.getValue().getProductId());
+        assertEquals(2, captor.getValue().getPhysicalChange());
+        assertEquals(0, captor.getValue().getReservedChange());
+        assertEquals(T, captor.getValue().getCreatedAt());
+        assertEquals(MovementReason.INITIAL_STOCK, captor.getValue().getReason());
+
+        verify(orderRepository, never()).existsById(anyInt());
+        verify(productRepository).existsById(productId);
+    }
+
+    //duplicate
+    @Test
+    void duplicateMovement_isTranslatedToDomainException_andKeepsOriginalCause(){
+        Integer productId = 1001;
+        Integer orderId = 3001;
+
+        CreateMovementDto dto = dto(orderId, productId, 0, 2,
+                T, MovementReason.RESERVATION);
+
+        given(productRepository.existsById(productId))
+                .willReturn(true);
+        given(orderRepository.existsById(orderId))
+                .willReturn(true);
+
+        DuplicateKeyException original = new DuplicateKeyException("dup");
+        when(movementRepository.save(any(InventoryMovement.class)))
+                .thenThrow(original);
+
+        DuplicateMovementException e = assertThrows(DuplicateMovementException.class,
+                () -> movementService.createInventoryMovement(dto));
+
+        assertEquals(original, e.getCause());
+        verify(movementRepository).save(any(InventoryMovement.class));
+    }
+
+    @Test
+    void otherIntegrityViolation_isNotTranslatedToDuplicate(){
+        Integer productId = 1001;
+        Integer orderId = 3001;
+
+        CreateMovementDto dto = dto(orderId, productId, 0, 2,
+                T, MovementReason.RESERVATION);
+
+        given(productRepository.existsById(productId))
+                .willReturn(true);
+        given(orderRepository.existsById(orderId))
+                .willReturn(true);
+        when(movementRepository.save(any(InventoryMovement.class)))
+                .thenThrow(new DataIntegrityViolationException("fk"));
+
+        assertThrows(DataIntegrityViolationException.class,
+                () -> movementService.createInventoryMovement(dto));
+    }
+
+    //------------------------
+    private static CreateMovementDto dto(Integer orderId, Integer productId, Integer physicalChange,
+                                         Integer reservedChange, LocalDateTime createdAt,
+                                         MovementReason reason)
+    {
+        CreateMovementDto dto = new CreateMovementDto();
+        dto.setOrderId(orderId);
+        dto.setProductId(productId);
+        dto.setPhysicalChange(physicalChange);
+        dto.setReservedChange(reservedChange);
+        dto.setCreatedAt(createdAt);
+        dto.setReason(reason);
+        return dto;
     }
 }
