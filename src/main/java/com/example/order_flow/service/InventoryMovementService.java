@@ -2,7 +2,6 @@ package com.example.order_flow.service;
 
 import com.example.order_flow.dto.movement.CreateMovementDto;
 import com.example.order_flow.dto.movement.InventoryMovementResponseDto;
-import com.example.order_flow.entity.InventoryMovement;
 import com.example.order_flow.exceptions.DuplicateMovementException;
 import com.example.order_flow.exceptions.OrderNotFoundException;
 import com.example.order_flow.exceptions.ProductNotFoundException;
@@ -15,7 +14,6 @@ import com.example.order_flow.validation.OrderValidation;
 import com.example.order_flow.validation.ProductValidation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -23,7 +21,6 @@ import org.springframework.data.web.PagedModel;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.StreamSupport;
 
@@ -74,25 +71,24 @@ public class InventoryMovementService {
     //get all movement
     public PagedModel<InventoryMovementResponseDto> getAllMovements(Pageable pageable){
 
-        Pageable fixed = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
-                NEWEST_FIRST);
-        Page<InventoryMovement> page = movementRepository.findAll(fixed);
-        return new PagedModel<>(page.map(InventoryMovementMapper::inventoryToResponse));
+        Pageable fixed = PageRequest.of(pageable.getPageNumber(),
+                pageable.getPageSize(), NEWEST_FIRST);
+        return new PagedModel<>(movementRepository.findAll(fixed)
+                .map(InventoryMovementMapper::inventoryToResponse));
     }
 
     //get movements for a product id
     public PagedModel<InventoryMovementResponseDto> getMovementListByProductId(Integer productId,
                                                                          Pageable pageable)
     {
-        Pageable fixed = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
-                NEWEST_FIRST);
+        Pageable fixed = PageRequest.of(pageable.getPageNumber(),
+                pageable.getPageSize(), NEWEST_FIRST);
         return new PagedModel<>(movementRepository.findByProductId(productId, fixed)
                 .map(InventoryMovementMapper::inventoryToResponse));
     }
 
     //get movements for order id
-    public List<InventoryMovementResponseDto> getMovementListByOrderId(
-            Integer orderId)
+    public List<InventoryMovementResponseDto> getMovementListByOrderId(Integer orderId)
     {
         OrderValidation.orderIdValidation(orderId);
 
