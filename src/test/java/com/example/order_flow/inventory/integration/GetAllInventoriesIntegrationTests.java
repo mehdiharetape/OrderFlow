@@ -1,21 +1,24 @@
 package com.example.order_flow.inventory.integration;
 
+import com.example.order_flow.dto.inventory.InventoryDetailResponseDto;
 import com.example.order_flow.entity.Inventory;
 import com.example.order_flow.entity.Product;
 import com.example.order_flow.entity.enums.ProductStatus;
 import com.example.order_flow.repository.orderflow.InventoryRepository;
 import com.example.order_flow.repository.orderflow.ProductRepository;
+import com.example.order_flow.service.InventoryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.web.PagedModel;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-
-import static org.hamcrest.Matchers.containsInAnyOrder;
-import static org.hamcrest.Matchers.empty;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -31,67 +34,82 @@ public class GetAllInventoriesIntegrationTests {
     private InventoryRepository inventoryRepository;
     @Autowired
     private ProductRepository productRepository;
+    @Autowired
+    private InventoryService inventoryService;
 
-    private Integer productId1;
-    private Integer productId2;
+    @Test
+    void getAllInventories_newestInventoryComesFirst(){
+        Integer olderProduct = createProduct("Product-old");
+        Integer newerProduct = createProduct("Product-new");
+        Inventory older = inventory(olderProduct, 10, 0);
+        Inventory newer = inventory(newerProduct, 5, 1);
 
-    private Integer inventoryId1;
-    private Integer inventoryId2;
+        PagedModel<InventoryDetailResponseDto> result =
+                inventoryService.getAllInventories(PageRequest.of(0, 10));
 
-    //@BeforeEach
-    void setUp(){
-        Product product1 = new Product();
-        product1.setName("TEST-INVENTORY-1");
-        product1.setStatus(ProductStatus.ACTIVE);
-        product1.setCurrentPrice(BigDecimal.valueOf(90.45));
-        productId1 = productRepository.save(product1).getProductId();
+        assertEquals(newer.getInventoryId(), result.getContent().get(0).getInventoryId());
+        assertEquals(older.getInventoryId(), result.getContent().get(1).getInventoryId());
+        assertTrue(result.getContent().size() <= 10);
 
-        Product product2 = new Product();
-        product2.setName("TEST-INVENTORY-2");
-        product2.setStatus(ProductStatus.ACTIVE);
-        product2.setCurrentPrice(BigDecimal.valueOf(100.59));
-        productId2 = productRepository.save(product2).getProductId();
-
-        Inventory inventory1 = new Inventory();
-        inventory1.setProductId(productId1);
-        inventory1.setReservedQuantity(3);
-        inventory1.setTotalQuantity(10);
-        inventoryId1 = inventoryRepository.save(inventory1).getInventoryId();
-
-        Inventory inventory2 = new Inventory();
-        inventory2.setProductId(productId2);
-        inventory2.setReservedQuantity(4);
-        inventory2.setTotalQuantity(9);
-        inventoryId2 = inventoryRepository.save(inventory2).getInventoryId();
     }
 
     @Test
     void getAllInventoriesHappyFlow() throws Exception{
-        setUp();
+
+        Integer productId1 = createProduct("Product-1");
+        Integer productId2 = createProduct("Product-2");
+        Integer inventoryId1 = inventory(productId1, 10, 0).getInventoryId();
+        Integer inventoryId2 = inventory(productId2, 5, 1).getInventoryId();
+
 
         mockMvc.perform(get("/inventory"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].inventoryId",
-                        containsInAnyOrder(inventoryId1, inventoryId2)))
-                .andExpect(jsonPath("$[*].productId",
-                        containsInAnyOrder(productId1, productId2)))
-                .andExpect(jsonPath("$[*].totalQuantity",
-                        containsInAnyOrder(10,9)))
-                .andExpect(jsonPath("$[*].reservedQuantity",
-                        containsInAnyOrder(3, 4)))
-                .andExpect(jsonPath("$[*].available",
-                        containsInAnyOrder(7, 5)));
+                .andExpect(jsonPath("$.content[1].inventoryId")
+                        .value(inventoryId1))
+                .andExpect(jsonPath("$.content[1].productId")
+                        .value(productId1))
+                .andExpect(jsonPath("$.content[1].totalQuantity")
+                        .value(10))
+                .andExpect(jsonPath("$.content[1].reservedQuantity")
+                        .value(0))
+                .andExpect(jsonPath("$.content[1].available")
+                        .value(10))
+                .andExpect(jsonPath("$.content[0].inventoryId")
+                        .value(inventoryId2))
+                .andExpect(jsonPath("$.content[0].productId")
+                        .value(productId2))
+                .andExpect(jsonPath("$.content[0].totalQuantity")
+                        .value(5))
+                .andExpect(jsonPath("$.content[0].reservedQuantity")
+                        .value(1))
+                .andExpect(jsonPath("$.content[0].available")
+                        .value(4));
     }
 
     @Test
-    void getAllInventories_ButEmptyInventoryList() throws Exception{
-
-        mockMvc.perform(get("/inventory"))
+    void getAllInventories_pageBeyondLast_returnsEmptyContent() throws Exception {
+        mockMvc.perform(get("/inventory").param("page",
+                        "100000").param("size", "20"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].inventoryId", empty()))
-                .andExpect(jsonPath("$[*].productId", empty()))
-                .andExpect(jsonPath("$[*].totalQuantity", empty()))
-                .andExpect(jsonPath("$[*].reservedQuantity", empty()))
-                .andExpect(jsonPath("$[*].available", empty()));
+                .andExpect(jsonPath("$.content").isEmpty());
+    }
+
+    //------------helpers------------
+    private Integer createProduct(String productName){
+        Product product = new Product();
+        product.setName(productName);
+        product.setStatus(ProductStatus.ACTIVE);
+        product.setCurrentPrice(BigDecimal.valueOf(90.45));
+        return productRepository.save(product).getProductId();
+    }
+
+    private Inventory inventory(Integer productId, int total,
+                                int reserved)
+    {
+        Inventory inventory = new Inventory();
+        inventory.setProductId(productId);
+        inventory.setTotalQuantity(total);
+        inventory.setReservedQuantity(reserved);
+        return inventoryRepository.save(inventory);
     }
 }

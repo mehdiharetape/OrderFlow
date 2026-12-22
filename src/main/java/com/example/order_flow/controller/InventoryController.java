@@ -9,6 +9,9 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -54,8 +57,9 @@ public class InventoryController {
     }
 
     @GetMapping("/inventory")
-    public ResponseEntity<List<InventoryDetailResponseDto>> getAllInventories(){
-        var result = inventoryService.getAllInventories();
+    public ResponseEntity<PagedModel<InventoryDetailResponseDto>> getAllInventories(
+            @PageableDefault(size = 20) Pageable pageable){
+        var result = inventoryService.getAllInventories(pageable);
         return ResponseEntity.status(HttpStatus.OK)
                 .body(result);
     }

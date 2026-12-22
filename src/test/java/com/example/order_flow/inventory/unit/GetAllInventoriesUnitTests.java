@@ -6,14 +6,19 @@ import com.example.order_flow.repository.orderflow.InventoryRepository;
 import com.example.order_flow.service.InventoryService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.*;
+import org.springframework.data.web.PagedModel;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.BDDMockito.given;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 public class GetAllInventoriesUnitTests {
@@ -23,35 +28,55 @@ public class GetAllInventoriesUnitTests {
     private InventoryService service;
 
     @Test
-    void getAllInventoriesHappyFlow(){
+    void getAllInventories_mapsEntitiesAndPageMetadata(){
         Inventory i1 = new Inventory(2004);
         i1.setTotalQuantity(10);
         i1.setReservedQuantity(1);
         i1.setProductId(1002);
 
-        Inventory i2 = new Inventory(2005);
-        i2.setTotalQuantity(11);
-        i2.setReservedQuantity(2);
-        i2.setProductId(1003);
+        Page<Inventory> page = new PageImpl<>(List.of(i1),
+                PageRequest.of(1, 5),11);
+        when(inventoryRepository.findAll(any(Pageable.class))).thenReturn(page);
 
-        given(inventoryRepository.findAll()).
-                willReturn(List.of(i1, i2));
+        PagedModel<InventoryDetailResponseDto> result =
+                service.getAllInventories(PageRequest.of(1, 5));
 
-        List<InventoryDetailResponseDto> result = service.getAllInventories();
-
-        assertEquals(2, result.size());
-        assertEquals(2004, result.get(0).getInventoryId());
-        assertEquals(2005, result.get(1).getInventoryId());
+        assertEquals(1, result.getContent().size());
+        assertEquals(2004, result.getContent().get(0).getInventoryId());
+        assertEquals(1002, result.getContent().get(0).getProductId());
+        assertEquals(3, result.getMetadata().totalPages());
+        assertEquals(11, result.getMetadata().totalElements());
+        assertEquals(10, result.getContent().get(0).getTotalQuantity());
+        assertEquals(1, result.getContent().get(0).getReservedQuantity());
+        assertEquals(9, result.getContent().get(0).getAvailable());
     }
 
     @Test
-    void emptyInventoriesTest(){
-        given(inventoryRepository.findAll())
-                .willReturn(List.of());
+    void getAllInventories_keepsPageAndSize_butForcesSortByInventoryId(){
+        when(inventoryRepository.findAll(any(Pageable.class)))
+                .thenReturn(Page.empty());
 
-        List<InventoryDetailResponseDto> result = service.getAllInventories();
+        service.getAllInventories(PageRequest.of(2, 5,
+                Sort.by("totalQuantity"))); //this should ignore client's sort
 
-        assertNotNull(result);
-        assertTrue(result.isEmpty());
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(inventoryRepository).findAll(captor.capture());
+        Pageable captured = captor.getValue();
+
+        assertEquals(2, captured.getPageNumber());
+        assertEquals(5, captured.getPageSize());
+        assertEquals(Sort.Direction.DESC,
+                captured.getSort().getOrderFor("inventoryId").getDirection());
+        assertNull(captured.getSort().getOrderFor("totalQuantity"));
+    }
+
+    @Test
+    void getAllInventories_whenNoInventories_returnsEmptyPage() {
+        when(inventoryRepository.findAll(any(Pageable.class))).thenReturn(Page.empty());
+
+        PagedModel<InventoryDetailResponseDto> result = service.getAllInventories(PageRequest.of(0, 20));
+
+        assertTrue(result.getContent().isEmpty());
+        assertEquals(0, result.getMetadata().totalElements());
     }
 }

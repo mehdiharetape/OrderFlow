@@ -4,11 +4,13 @@ import com.example.order_flow.entity.Inventory;
 import org.springframework.data.jdbc.repository.query.Modifying;
 import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.CrudRepository;
+import org.springframework.data.repository.PagingAndSortingRepository;
 
 import java.util.Optional;
 
 public interface InventoryRepository
-        extends CrudRepository<Inventory, Integer>
+        extends CrudRepository<Inventory, Integer>,
+        PagingAndSortingRepository<Inventory, Integer>
 {
 
     boolean existsByProductId(Integer productId);

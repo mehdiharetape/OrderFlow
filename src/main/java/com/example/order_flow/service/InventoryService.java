@@ -14,13 +14,15 @@ import com.example.order_flow.utils.records.InventoryResult;
 import com.example.order_flow.validation.OrderValidation;
 import com.example.order_flow.validation.ProductValidation;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PagedModel;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
 
 @Service
 public class InventoryService {
@@ -28,6 +30,9 @@ public class InventoryService {
     private final ProductRepository productRepository;
     private final InventoryMovementService movementService;
     private final Clock clock;
+
+    private static final Sort NEWEST_FIRST =
+            Sort.by(Sort.Direction.DESC, "inventoryId");
 
     @Autowired
     public InventoryService(InventoryRepository inventoryRepository,
@@ -91,16 +96,15 @@ public class InventoryService {
         return InventoryMapper.inventoryToResponse(inventory);
     }
 
-    //get all inventories - integration
-    public List<InventoryDetailResponseDto> getAllInventories(){
-        Iterable<Inventory> inventories = inventoryRepository.findAll();
+    //get all inventories
+    public PagedModel<InventoryDetailResponseDto> getAllInventories(Pageable pageable){
 
-        List<InventoryDetailResponseDto> result = new ArrayList<>();
+        Pageable fixed = PageRequest.of(pageable.getPageNumber(),
+                pageable.getPageSize(), NEWEST_FIRST);
 
-        inventories.forEach(inv ->
-                result.add(InventoryMapper.inventoryToResponse(inv)));
+        return new PagedModel<>(inventoryRepository.findAll(fixed)
+                .map(InventoryMapper::inventoryToResponse));
 
-        return result;
     }
 
     //change total quantity
