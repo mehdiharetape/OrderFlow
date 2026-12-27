@@ -142,5 +142,4 @@ public class ChangeInventoryTotalQuantityUnitTests {
         verify(movementService, never())
                 .createInventoryMovement(any(CreateMovementDto.class));
     }
-
 }

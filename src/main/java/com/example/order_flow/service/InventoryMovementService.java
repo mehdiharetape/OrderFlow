@@ -20,7 +20,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PagedModel;
 import org.springframework.stereotype.Service;
 
-import java.time.Clock;
 import java.util.List;
 import java.util.stream.StreamSupport;
 
@@ -35,8 +34,7 @@ public class InventoryMovementService {
     @Autowired
     public InventoryMovementService(InventoryMovementRepository movementRepository,
                                     OrderRepository orderRepository,
-                                    ProductRepository productRepository,
-                                    Clock clock)
+                                    ProductRepository productRepository)
     {
         this.movementRepository = movementRepository;
         this.orderRepository = orderRepository;

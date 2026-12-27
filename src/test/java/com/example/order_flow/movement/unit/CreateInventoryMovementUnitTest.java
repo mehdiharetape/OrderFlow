@@ -233,11 +233,16 @@ public class CreateInventoryMovementUnitTest {
                 .willReturn(true);
         given(orderRepository.existsById(orderId))
                 .willReturn(true);
-        when(movementRepository.save(any(InventoryMovement.class)))
-                .thenThrow(new DataIntegrityViolationException("fk"));
 
-        assertThrows(DataIntegrityViolationException.class,
+        DataIntegrityViolationException original = new DataIntegrityViolationException("fk");
+        when(movementRepository.save(any(InventoryMovement.class)))
+                .thenThrow(original);
+
+        DataIntegrityViolationException e = assertThrows(DataIntegrityViolationException.class,
                 () -> movementService.createInventoryMovement(dto));
+
+        assertSame(original, e);
+        verify(movementRepository).save(any(InventoryMovement.class));
     }
 
     //------------------------

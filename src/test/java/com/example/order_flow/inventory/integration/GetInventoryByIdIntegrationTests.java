@@ -16,8 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -52,7 +51,7 @@ public class GetInventoryByIdIntegrationTests {
     }
 
     @Test
-    public void getInventoryByIdHappyFlow()
+    void getInventoryByIdHappyFlow()
             throws Exception
     {
         mockMvc.perform(get("/inventory/{inventoryId}", inventoryId))
@@ -62,5 +61,14 @@ public class GetInventoryByIdIntegrationTests {
                 .andExpect(jsonPath("$.totalQuantity").value(10))
                 .andExpect(jsonPath("$.reservedQuantity").value(3))
                 .andExpect(jsonPath("$.available").value(7));
+    }
+
+    @Test
+    void getInventoryByI_inventoryNotFound() throws Exception{
+
+        mockMvc.perform(get("/inventory/{inventoryId}", Integer.MAX_VALUE))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string("Inventory with this id not found!"));
+
     }
 }

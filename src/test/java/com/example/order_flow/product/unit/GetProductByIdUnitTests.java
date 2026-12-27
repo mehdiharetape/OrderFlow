@@ -3,7 +3,6 @@ package com.example.order_flow.product.unit;
 import com.example.order_flow.dto.product.ProductDetailResponseDto;
 import com.example.order_flow.entity.Product;
 import com.example.order_flow.entity.enums.ProductStatus;
-import com.example.order_flow.exceptions.IllegalOrNullArgumentException;
 import com.example.order_flow.exceptions.ProductNotFoundException;
 import com.example.order_flow.repository.orderflow.ProductRepository;
 import com.example.order_flow.service.ProductService;
@@ -12,12 +11,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
 import java.math.BigDecimal;
 import java.util.Optional;
-
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 public class GetProductByIdUnitTests {
@@ -27,47 +24,33 @@ public class GetProductByIdUnitTests {
     private ProductService productService;
 
     @Test
-    public void getProductHappyFlow(){
-        Integer productId = 1001;
+    void getProductById_happyFlow(){
 
-        Product product = new Product(productId);
-        product.setName("milk");
-        product.setStatus(ProductStatus.INACTIVE);
-        product.setCurrentPrice(BigDecimal.valueOf(10.56));
+        Integer pid = 1001;
+        Product p = new Product();
+        p.setProductId(pid);
+        p.setStatus(ProductStatus.INACTIVE);
+        p.setCurrentPrice(new BigDecimal("100.00"));
+        p.setName("Test-Find-By-Id");
 
-        given(productRepository.findById(productId)).
-                willReturn(Optional.of(product));
+        when(productRepository.findById(pid)).thenReturn(Optional.of(p));
 
         ProductDetailResponseDto result =
-                productService.getProductById(productId);
+                productService.getProductById(pid);
 
-        assertEquals(productId, result.getProductId());
-        assertEquals("milk", result.getName());
-        assertEquals(ProductStatus.INACTIVE.toString() , result.getStatus());
-    }
-
-    //null or invalid id
-    @Test
-    public void nullProductIdUnitTest()
-    {
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> productService.getProductById(null));
+        assertEquals(pid, result.getProductId());
+        assertEquals("Test-Find-By-Id", result.getName());
+        assertEquals(0, result.getCurrentPrice()
+                .compareTo(new BigDecimal("100.00")));
+        assertEquals("INACTIVE", result.getStatus());
     }
 
     @Test
-    public void invalidProductIdUnitTest()
-    {
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> productService.getProductById(999));
-    }
+    void getProductById_productNotFound(){
 
-    //null product
-    @Test
-    public void nullProductUnitTest(){
-        given(productRepository.findById(1000))
-                .willReturn(Optional.empty());
+        when(productRepository.findById(99999)).thenReturn(Optional.empty());
 
         assertThrows(ProductNotFoundException.class,
-                () -> productService.getProductById(1000));
+                () -> productService.getProductById(99999));
     }
 }

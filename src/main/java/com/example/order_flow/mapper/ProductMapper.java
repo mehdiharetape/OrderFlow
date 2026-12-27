@@ -14,7 +14,7 @@ public class ProductMapper {
 
         product.setName(dto.getName());
         product.setStatus(ProductStatus.INACTIVE);
-        product.setCurrentPrice(BigDecimal.valueOf(dto.getCurrentPrice()));
+        product.setCurrentPrice(dto.getCurrentPrice());
 
         return product;
     }

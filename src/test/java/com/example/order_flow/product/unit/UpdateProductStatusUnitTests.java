@@ -1,10 +1,10 @@
 package com.example.order_flow.product.unit;
 
+
 import com.example.order_flow.dto.product.UpdateProductStatusDto;
 import com.example.order_flow.entity.enums.ProductStatus;
-import com.example.order_flow.exceptions.IllegalOrNullArgumentException;
+import com.example.order_flow.exceptions.ProductHasNoInventoryException;
 import com.example.order_flow.exceptions.ProductNotFoundException;
-import com.example.order_flow.exceptions.UpdateProductFailException;
 import com.example.order_flow.repository.orderflow.ProductRepository;
 import com.example.order_flow.service.ProductService;
 import org.junit.jupiter.api.Test;
@@ -24,89 +24,91 @@ public class UpdateProductStatusUnitTests {
     private ProductService productService;
 
     @Test
-    public void updateStatusHappyFlow(){
-        Integer id = 1001;
-        UpdateProductStatusDto statusDto = new UpdateProductStatusDto();
-        statusDto.setStatus(ProductStatus.ACTIVE);
+    void changeStatus_successfulActivate_rowAffected(){
 
-        when(productRepository.existsById(id)).
-                thenReturn(true);
-        when(productRepository.updateProductStatus(id, statusDto.getStatus()))
+        UpdateProductStatusDto dto = new UpdateProductStatusDto();
+        dto.setStatus(ProductStatus.ACTIVE);
+
+        when(productRepository.activate(1001))
                 .thenReturn(1);
 
-        productService.updateProductStatus(id, statusDto);
+        assertDoesNotThrow(() -> productService.updateProductStatus(1001, dto));
 
-        verify(productRepository).updateProductStatus(id, statusDto.getStatus());
+        verify(productRepository).activate(1001);
+        verify(productRepository, never()).deactivate(anyInt());
+        verify(productRepository, never()).existsById(anyInt());
     }
 
     @Test
-    public void updateProductStatusFailTest(){
-        Integer id = 1001;
-        UpdateProductStatusDto statusDto = new UpdateProductStatusDto();
-        statusDto.setStatus(ProductStatus.ACTIVE);
+    void changeStatus_successfulInactive_rowAffected(){
 
-        when(productRepository.existsById(id)).
-                thenReturn(true);
-        when(productRepository.updateProductStatus(id, statusDto.getStatus()))
+        UpdateProductStatusDto dto = new UpdateProductStatusDto();
+        dto.setStatus(ProductStatus.INACTIVE);
+
+        when(productRepository.deactivate(1001))
+                .thenReturn(1);
+
+        assertDoesNotThrow(() -> productService.updateProductStatus(1001, dto));
+
+        verify(productRepository).deactivate(1001);
+        verify(productRepository, never()).activate(anyInt());
+        verify(productRepository, never()).existsById(anyInt());
+    }
+
+    @Test
+    void changeStatus_unsuccessfulActive_RowNotAffected_ProductNotFound(){
+
+        UpdateProductStatusDto dto = new UpdateProductStatusDto();
+        dto.setStatus(ProductStatus.ACTIVE);
+
+        when(productRepository.activate(1001))
                 .thenReturn(0);
-
-        assertThrows(UpdateProductFailException.class,
-                () -> productService.updateProductStatus(id, statusDto));
-
-        verify(productRepository).updateProductStatus(id, statusDto.getStatus());
-    }
-
-    //product not found
-    @Test
-    public void productNotFoundTest(){
-        Integer id = 1010;
-        UpdateProductStatusDto statusDto = new UpdateProductStatusDto();
-        statusDto.setStatus(ProductStatus.ACTIVE);
-
-        when(productRepository.existsById(id))
+        when(productRepository.existsById(1001))
                 .thenReturn(false);
 
-       assertThrows(ProductNotFoundException.class,
-               () ->  productService.updateProductStatus(id, statusDto));
+        assertThrows(ProductNotFoundException.class,
+                () -> productService.updateProductStatus(1001, dto));
 
-       verify(productRepository).existsById(id);
-       verify(productRepository, never()).
-               updateProductStatus(anyInt(), any());
-    }
-
-    //invalid id
-    @Test
-    public void nullProductIdUnitTest(){
-        UpdateProductStatusDto statusDto = new UpdateProductStatusDto();
-        statusDto.setStatus(ProductStatus.ACTIVE);
-
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> productService.updateProductStatus(null ,statusDto));
-
-        verify(productRepository, never()).updateProductStatus(anyInt(), any());
+        verify(productRepository).activate(1001);
+        verify(productRepository, never()).deactivate(anyInt());
+        verify(productRepository).existsById(1001);
     }
 
     @Test
-    public void invalidProductIdUnitTest(){
-        Integer productId = 999;
-        UpdateProductStatusDto statusDto = new UpdateProductStatusDto();
-        statusDto.setStatus(ProductStatus.ACTIVE);
+    void changeStatus_unsuccessfulActive_ProductHasNoInventoryException(){
 
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> productService.updateProductStatus(productId ,statusDto));
+        UpdateProductStatusDto dto = new UpdateProductStatusDto();
+        dto.setStatus(ProductStatus.ACTIVE);
 
-        verify(productRepository, never()).updateProductStatus(anyInt(), any());
+        when(productRepository.activate(1001))
+                .thenReturn(0);
+        when(productRepository.existsById(1001))
+                .thenReturn(true);
+
+        assertThrows(ProductHasNoInventoryException.class,
+                () -> productService.updateProductStatus(1001, dto));
+
+        verify(productRepository).activate(1001);
+        verify(productRepository, never()).deactivate(anyInt());
+        verify(productRepository).existsById(1001);
     }
 
-    //null or empty status
     @Test
-    public void nullStatusValueTest(){
-        Integer productId = 1001;
-        UpdateProductStatusDto statusDto = new UpdateProductStatusDto();
+    void changeStatus_unsuccessfulInactive_RowNotAffected_ProductNotFound(){
 
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> productService.updateProductStatus(productId ,statusDto));
+        UpdateProductStatusDto dto = new UpdateProductStatusDto();
+        dto.setStatus(ProductStatus.INACTIVE);
 
-        verify(productRepository, never()).updateProductStatus(anyInt(), any());
+        when(productRepository.deactivate(1001))
+                .thenReturn(0);
+        when(productRepository.existsById(1001))
+                .thenReturn(false);
+
+        assertThrows(ProductNotFoundException.class,
+                () -> productService.updateProductStatus(1001, dto));
+
+        verify(productRepository).deactivate(1001);
+        verify(productRepository, never()).activate(anyInt());
+        verify(productRepository).existsById(1001);
     }
 }

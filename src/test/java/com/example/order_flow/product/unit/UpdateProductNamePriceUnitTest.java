@@ -2,19 +2,29 @@ package com.example.order_flow.product.unit;
 
 import com.example.order_flow.dto.product.UpdateProductNamePriceDto;
 import com.example.order_flow.exceptions.IllegalOrNullArgumentException;
+import com.example.order_flow.exceptions.ProductExistsException;
 import com.example.order_flow.exceptions.ProductNotFoundException;
 import com.example.order_flow.exceptions.UpdateProductFailException;
 import com.example.order_flow.repository.orderflow.ProductRepository;
 import com.example.order_flow.service.ProductService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 
 import java.math.BigDecimal;
+import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -24,154 +34,109 @@ public class UpdateProductNamePriceUnitTest {
     @InjectMocks
     private ProductService productService;
 
-    @Test
-    public void updateProductHappyFlow(){
-        Integer productId = 1001;
-        UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
-        dto.setName("milk");
-        dto.setNewPrice(14.56);
+    @ParameterizedTest(name = "name={0}, price={1}")
+    @MethodSource("productUpdateNamePriceArgs")
+    void successfulUpdateNamePrice_Arguments(String name, BigDecimal price){
 
-        when(productRepository.existsById(productId))
-                .thenReturn(true);
-        when(productRepository.existsByName(dto.getName()))
-                .thenReturn(false);
-        when(productRepository.updateProductNamePrice(productId, dto.getName(),
-                BigDecimal.valueOf(dto.getNewPrice())))
+        UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
+        dto.setName(name);
+        dto.setNewPrice(price);
+
+        when(productRepository.updateProductNamePrice(1001, name, price))
                 .thenReturn(1);
 
-        productService.updateNamePrice(productId, dto);
+        assertDoesNotThrow(() ->
+                productService.updateNamePrice(1001, dto));
 
-        verify(productRepository).existsById(productId);
-        verify(productRepository).updateProductNamePrice(productId, dto.getName(),
-               BigDecimal.valueOf(dto.getNewPrice()));
+        verify(productRepository).updateProductNamePrice(1001, name, price);
+        verifyNoMoreInteractions(productRepository);
     }
 
-    //raw not updated
     @Test
-    public void productNotUpdate(){
-        Integer productId = 1001;
-        UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
-        dto.setName("milk");
-        dto.setNewPrice(14.56);
-
-        when(productRepository.existsById(productId))
-                .thenReturn(true);
-        when(productRepository.existsByName(dto.getName()))
-                .thenReturn(false);
-        when(productRepository.updateProductNamePrice(productId, dto.getName(),
-                BigDecimal.valueOf(dto.getNewPrice())))
+    void updateNamePrice_changeIsZero_onlyThrowsProductNotFoundException(){
+        when(productRepository.updateProductNamePrice(anyInt(),
+                anyString(), any(BigDecimal.class)))
                 .thenReturn(0);
 
-        assertThrows(UpdateProductFailException.class,
-                () -> productService.updateNamePrice(productId, dto));
-
-        verify(productRepository).existsById(productId);
-        verify(productRepository).updateProductNamePrice(productId, dto.getName(),
-                BigDecimal.valueOf(dto.getNewPrice()));
-    }
-
-    //invalid id
-    @Test
-    public void nullProductIdUnitTest(){
-        UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
-        dto.setName("milk");
-        dto.setNewPrice(15.65);
-
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> productService.updateNamePrice(null ,dto));
-
-        verify(productRepository, never()).updateProductNamePrice(anyInt(),
-                anyString(), BigDecimal.valueOf(anyDouble()));
-    }
-
-    @Test
-    public void invalidProductIdUnitTest(){
-        Integer productId = 999;
-        UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
-        dto.setName("milk");
-        dto.setNewPrice(15.65);
-
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> productService.updateNamePrice(productId ,dto));
-
-        verify(productRepository, never()).updateProductNamePrice(anyInt(), anyString(),
-                BigDecimal.valueOf(anyDouble()));
-    }
-
-    //product exists test
-    @Test
-    public void productNotFoundUnitTest(){
-        Integer productId = 1004;
-        UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
-        dto.setName("milk");
-        dto.setNewPrice(15.65);
-
-        when(productRepository.existsById(productId))
-                .thenReturn(false);
+        UpdateProductNamePriceDto dto =
+                new UpdateProductNamePriceDto();
+        dto.setName("Product-1");
+        dto.setNewPrice(new BigDecimal("40.43"));
 
         assertThrows(ProductNotFoundException.class,
-                () -> productService.updateNamePrice(productId, dto));
+                () -> productService.updateNamePrice(1900, dto));
 
-        verify(productRepository).existsById(productId);
-        verify(productRepository, never()).updateProductNamePrice(anyInt(), anyString(),
-                BigDecimal.valueOf(anyDouble()));
+        verify(productRepository).updateProductNamePrice(anyInt(),
+                anyString(), any(BigDecimal.class));
     }
 
-    //null or empty name
     @Test
-    public void nullProductNameUnitTest(){
-        Integer productId = 1001;
+    void updateNamePrice_TranslatedDuplicateException_whenUpdate(){
+
+        UpdateProductNamePriceDto dto =
+                new UpdateProductNamePriceDto();
+        dto.setName("Product-1");
+        dto.setNewPrice(new BigDecimal("40.43"));
+
+        DuplicateKeyException original = new DuplicateKeyException("dke");
+        when(productRepository.updateProductNamePrice(anyInt(),
+                anyString(), any(BigDecimal.class)))
+                .thenThrow(original);
+
+        ProductExistsException e = assertThrows(ProductExistsException.class,
+                () -> productService.updateNamePrice(1001, dto));
+
+        assertSame(original, e.getCause());
+        verify(productRepository).updateProductNamePrice(anyInt(),
+                anyString(), any(BigDecimal.class));
+    }
+
+    @Test
+    void updateNamePrice_notTranslatedException_whenUpdate(){
+
+        UpdateProductNamePriceDto dto =
+                new UpdateProductNamePriceDto();
+        dto.setName("Product-1");
+        dto.setNewPrice(new BigDecimal("40.43"));
+
+        DataIntegrityViolationException original = new
+                DataIntegrityViolationException("div");
+        when(productRepository.updateProductNamePrice(anyInt(),
+                anyString(), any(BigDecimal.class)))
+                .thenThrow(original);
+
+        DataIntegrityViolationException e = assertThrows(DataIntegrityViolationException.class,
+                () -> productService.updateNamePrice(1001, dto));
+
+        assertSame(original, e);
+        verify(productRepository).updateProductNamePrice(anyInt(),
+                anyString(), any(BigDecimal.class));
+
+    }
+
+    //----------dto tests-----------------
+
+    @Test
+    void trimSpace(){
+        UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
+        dto.setName("    Phone    ");
+        assertEquals("Phone", dto.getName());
+    }
+
+    @Test
+    void staysNull(){
         UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
         dto.setName(null);
-        dto.setNewPrice(15.65);
-
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> productService.updateNamePrice(productId ,dto));
-
-        verify(productRepository, never()).updateProductNamePrice(anyInt(), anyString(),
-                BigDecimal.valueOf(anyDouble()));
+        assertNull(dto.getName());
     }
 
-    @Test
-    public void emptyProductNameUnitTest(){
-        Integer productId = 1001;
-        UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
-        dto.setName("");
-        dto.setNewPrice(15.65);
-
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> productService.updateNamePrice(productId ,dto));
-
-        verify(productRepository, never()).updateProductNamePrice(anyInt(), anyString(),
-                BigDecimal.valueOf(anyDouble()));
-    }
-
-    //current price <=0
-    @Test
-    public void zeroProductPriceUnitTest(){
-        Integer productId = 1001;
-        UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
-        dto.setName("milk");
-        dto.setNewPrice(0);
-
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> productService.updateNamePrice(productId, dto));
-
-        verify(productRepository, never()).updateProductNamePrice(productId, dto.getName(),
-                BigDecimal.valueOf(dto.getNewPrice()));
-    }
-
-    @Test
-    public void negativeProductPriceUnitTest(){
-        Integer productId = 1001;
-        UpdateProductNamePriceDto dto = new UpdateProductNamePriceDto();
-        dto.setName("milk");
-        dto.setNewPrice(-1);
-
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> productService.updateNamePrice(productId, dto));
-
-        verify(productRepository, never()).updateProductNamePrice(productId, dto.getName(),
-                BigDecimal.valueOf(dto.getNewPrice()));
+    //-----------------------
+    private static Stream<Arguments> productUpdateNamePriceArgs(){
+        BigDecimal price = new BigDecimal("51.92");
+        return Stream.of(
+                Arguments.of("Product-1", price),
+                Arguments.of("Product-1", null),
+                Arguments.of(null, price)
+        );
     }
 }

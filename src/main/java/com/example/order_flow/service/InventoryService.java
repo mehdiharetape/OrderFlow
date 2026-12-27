@@ -110,7 +110,6 @@ public class InventoryService {
     //change total quantity
     @Transactional
     public InventoryResult changeTotalQuantity(ChangeTotalQuantityDto changeDto) {
-
         int changeAmount = changeDto.getAmount();
 
         Inventory inventory = inventoryRepository.findByProductId(changeDto.getProductId())

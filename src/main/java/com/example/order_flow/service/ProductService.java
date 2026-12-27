@@ -5,16 +5,22 @@ import com.example.order_flow.dto.product.ProductDetailResponseDto;
 import com.example.order_flow.dto.product.UpdateProductNamePriceDto;
 import com.example.order_flow.dto.product.UpdateProductStatusDto;
 import com.example.order_flow.entity.Product;
+import com.example.order_flow.entity.enums.ProductStatus;
 import com.example.order_flow.exceptions.ProductExistsException;
+import com.example.order_flow.exceptions.ProductHasNoInventoryException;
 import com.example.order_flow.exceptions.ProductNotFoundException;
-import com.example.order_flow.exceptions.UpdateProductFailException;
 import com.example.order_flow.mapper.ProductMapper;
 import com.example.order_flow.repository.orderflow.ProductRepository;
 import com.example.order_flow.validation.ProductValidation;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PagedModel;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,23 +33,22 @@ public class ProductService {
         this.productRepository = productRepository;
     }
 
-    //create product
+    //create product - *
     public Integer createProduct(CreateProductDto productDto){
-        ProductValidation.createProductValidation(productDto);
-
-        if(productRepository.existsByName(productDto.getName()))
-            throw new ProductExistsException();
 
         Product entity = ProductMapper.createDtoToProduct(productDto);
 
-        return productRepository.save(entity).getProductId();
+        try {
+            return productRepository.save(entity).getProductId();
+        }
+        catch (DuplicateKeyException e){
+            throw new ProductExistsException("Product name already exists!", e);
+        }
     }
 
     //get product by id
     public ProductDetailResponseDto getProductById(Integer productId)
     {
-        ProductValidation.productIdValidation(productId);
-
         Product founded = productRepository.findById(productId)
                 .orElseThrow(ProductNotFoundException::new);
 
@@ -51,49 +56,47 @@ public class ProductService {
     }
 
     //get all products
-    public List<ProductDetailResponseDto> getAllProducts(){
-        Iterable<Product> products
-                = productRepository.findAll();
+    public PagedModel<ProductDetailResponseDto> getAllProducts(ProductStatus status,
+            Pageable pageable)
+    {
+        Pageable fixed = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+                Sort.by(Sort.Direction.DESC, "productId"));
 
-        List<ProductDetailResponseDto> responseDtoList = new ArrayList<>();
+        Page<Product> page = (status == null)
+                ? productRepository.findAll(fixed)
+                : productRepository.findByStatus(status, fixed);
 
-        products.forEach(r ->
-                responseDtoList.add(ProductMapper.productToDetailDto(r)));
-
-        return responseDtoList;
+        return new PagedModel<>(page.map(ProductMapper::productToDetailDto));
     }
 
     //update name & current price
     public void updateNamePrice(Integer productId, UpdateProductNamePriceDto updateDto){
-        ProductValidation.updateNamePriceValidation(updateDto);
 
-        ProductValidation.productIdValidation(productId);
-
-        if(!productRepository.existsById(productId))
+        int changed;
+        try {
+            changed = productRepository.updateProductNamePrice(productId, updateDto.getName(),
+                    updateDto.getNewPrice());
+        }
+        catch (DuplicateKeyException e){
+            throw new ProductExistsException("Product name already exists!", e);
+        }
+        if (changed == 0)
             throw new ProductNotFoundException();
 
-        if(productRepository.existsByName(updateDto.getName()))
-            throw new ProductExistsException();
-
-        int changeResult = productRepository.updateProductNamePrice(productId, updateDto.getName(),
-                BigDecimal.valueOf(updateDto.getNewPrice()));
-        if(changeResult != 1)
-            throw new UpdateProductFailException("Can't update product at this moment!");
     }
 
     //update product status
-    public void updateProductStatus(Integer productId, UpdateProductStatusDto updateDto)
-    {
-        ProductValidation.UpdateStatusValidation(updateDto);
+    public void updateProductStatus(Integer productId, UpdateProductStatusDto updateDto) {
 
-        ProductValidation.productIdValidation(productId);
+        int changed = switch (updateDto.getStatus()){
+            case ACTIVE -> productRepository.activate(productId);
+            case INACTIVE -> productRepository.deactivate(productId);
+        };
 
-        if(!productRepository.existsById(productId))
-            throw new ProductNotFoundException();
-
-        int changeResult = productRepository
-                .updateProductStatus(productId, updateDto.getStatus());
-        if(changeResult != 1)
-            throw new UpdateProductFailException("Can't update product at this moment!");
+        if (changed == 0){
+            if(!productRepository.existsById(productId))
+                throw new ProductNotFoundException();
+            throw new ProductHasNoInventoryException();
+        }
     }
 }

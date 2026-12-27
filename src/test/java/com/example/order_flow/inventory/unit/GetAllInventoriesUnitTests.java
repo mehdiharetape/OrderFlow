@@ -74,7 +74,8 @@ public class GetAllInventoriesUnitTests {
     void getAllInventories_whenNoInventories_returnsEmptyPage() {
         when(inventoryRepository.findAll(any(Pageable.class))).thenReturn(Page.empty());
 
-        PagedModel<InventoryDetailResponseDto> result = service.getAllInventories(PageRequest.of(0, 20));
+        PagedModel<InventoryDetailResponseDto> result =
+                service.getAllInventories(PageRequest.of(0, 20));
 
         assertTrue(result.getContent().isEmpty());
         assertEquals(0, result.getMetadata().totalElements());

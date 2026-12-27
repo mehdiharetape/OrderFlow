@@ -36,6 +36,12 @@ public class ControllerAdviceExceptions {
     }
 
     //-----------------
+    @ExceptionHandler(ProductHasNoInventoryException.class)
+    public ResponseEntity<String> handleProductHasNoInventoryException(){
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body("There is no inventory for this product.");
+    }
+
     @ExceptionHandler(DuplicateMovementException.class)
     public ResponseEntity<String> handleDuplicateMovementException(
             DuplicateMovementException ex){
@@ -57,9 +63,9 @@ public class ControllerAdviceExceptions {
     }
 
     @ExceptionHandler(ProductExistsException.class)
-    public ResponseEntity<String> handleProductExistsException(){
+    public ResponseEntity<String> handleProductExistsException(ProductExistsException e){
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body("This product already exist!");
+                .body(e.getMessage());
     }
 
     @ExceptionHandler(ProductNotFoundException.class)

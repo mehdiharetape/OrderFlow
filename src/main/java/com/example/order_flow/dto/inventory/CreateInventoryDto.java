@@ -2,7 +2,6 @@ package com.example.order_flow.dto.inventory;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.PositiveOrZero;
-import lombok.AllArgsConstructor;
 import lombok.Data;
 
 @Data
