@@ -4,12 +4,13 @@ import com.example.order_flow.dto.order.OrderItemCreateDto;
 import com.example.order_flow.dto.order.OrderItemRequestDto;
 import com.example.order_flow.dto.order.OrderItemResponseDto;
 import com.example.order_flow.entity.OrderItem;
+import com.example.order_flow.entity.enums.OrderStatus;
+import com.example.order_flow.exceptions.EmptyItemsListForOrderException;
 import com.example.order_flow.exceptions.OrderNotFoundException;
-import com.example.order_flow.exceptions.ProductNotFoundException;
+import com.example.order_flow.exceptions.OrderNotOpenException;
 import com.example.order_flow.mapper.OrderItemMapper;
 import com.example.order_flow.repository.orderflow.OrderItemRepository;
 import com.example.order_flow.repository.orderflow.OrderRepository;
-import com.example.order_flow.repository.orderflow.ProductRepository;
 import com.example.order_flow.validation.OrderItemValidation;
 import com.example.order_flow.validation.OrderValidation;
 import com.example.order_flow.validation.ProductValidation;
@@ -20,21 +21,22 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class OrderItemService {
     private final OrderItemRepository orderItemRepository;
-    private final ProductRepository productRepository;
     private final OrderRepository orderRepository;
+    private final ProductService productService;
 
     @Autowired
     public OrderItemService(OrderItemRepository orderItemRepository,
-                            ProductRepository productRepository,
-                            OrderRepository orderRepository)
+                            OrderRepository orderRepository,
+                            ProductService productService)
     {
         this.orderItemRepository = orderItemRepository;
-        this.productRepository = productRepository;
         this.orderRepository = orderRepository;
+        this.productService = productService;
     }
 
     //create order item
@@ -43,19 +45,21 @@ public class OrderItemService {
     {
         OrderItemValidation.createOrderItemValidation(orderId, requestsDto);
 
-        if (!orderRepository.existsById(orderId))
-            throw new OrderNotFoundException(orderId);
+        if(!orderRepository.existsByOrderIdAndStatus(orderId, OrderStatus.PENDING_PAYMENT)){
+            if (!orderRepository.existsById(orderId))
+                throw new OrderNotFoundException(orderId);
+            throw new OrderNotOpenException(orderId);
+        }
 
         List<Integer> itemIds = new ArrayList<>();
         for (OrderItemRequestDto request : requestsDto)
         {
-            BigDecimal unitPrice = productRepository.findById(request.getProductId())
-                    .orElseThrow(ProductNotFoundException::new)
-                    .getCurrentPrice();
+            int productId = request.getProductId();
+            BigDecimal unitPrice = productService.getUnitPriceForOrder(productId);
 
             OrderItemCreateDto createDto = new OrderItemCreateDto();
             createDto.setOrderId(orderId);
-            createDto.setProductId(request.getProductId());
+            createDto.setProductId(productId);
             createDto.setQuantity(request.getQuantity());
             createDto.setUnitPrice(unitPrice);
 
@@ -68,31 +72,32 @@ public class OrderItemService {
         return itemIds;
     }
 
-    //get all order items **
-    public List<OrderItemResponseDto> getAllOrderItems(){
-        Iterable<OrderItem> items = orderItemRepository.findAll();
-        List<OrderItemResponseDto> result = new ArrayList<>();
-        items.forEach(i -> result.add(OrderItemMapper.orderITemToResponse(i)));
+    //calculate price of orderItems in order
+    public BigDecimal sumOfPriceOfOrderItemsInOrder(Integer orderId) {
 
-        return result;
+        OrderValidation.orderIdValidation(orderId);
+
+        List<BigDecimal> prices = orderItemRepository.findItemsPriceByOrderId(orderId);
+        if (prices.isEmpty()) {
+            if (!orderRepository.existsById(orderId))
+                throw new OrderNotFoundException(orderId);
+            throw new EmptyItemsListForOrderException(orderId);
+        }
+
+        return prices.stream().reduce(BigDecimal.ZERO ,BigDecimal::add);
     }
 
-    //get order items by order id **
+    //get order items by order id
     public List<OrderItemResponseDto> getAllOrderItemsByOrderId(Integer orderId){
         OrderValidation.orderIdValidation(orderId);
-        Iterable<OrderItem> items = orderItemRepository.findAllByOrderId(orderId);
-        List<OrderItemResponseDto> result = new ArrayList<>();
-        items.forEach(i -> result.add(OrderItemMapper.orderITemToResponse(i)));
 
-        return result;
-    }
+        List<OrderItemResponseDto> result = orderItemRepository.findAllByOrderId(orderId).stream()
+                .map(OrderItemMapper::orderITemToResponse).toList();
 
-    //get order items by product id **
-    public List<OrderItemResponseDto> getAllOrderItemsByProductId(Integer productId){
-        ProductValidation.productIdValidation(productId);
-        Iterable<OrderItem> items = orderItemRepository.findAllByProductId(productId);
-        List<OrderItemResponseDto> result = new ArrayList<>();
-        items.forEach(i -> result.add(OrderItemMapper.orderITemToResponse(i)));
+        if(result.isEmpty()) {
+            if (!orderRepository.existsById(orderId))
+                throw new OrderNotFoundException(orderId);
+        }
 
         return result;
     }

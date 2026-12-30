@@ -26,4 +26,6 @@ public interface OrderRepository
     @Query("UPDATE `order` SET status = 'EXPIRED' WHERE order_id = :orderId AND" +
             " status = 'PENDING_PAYMENT';")
     int expireOrder(Integer orderId);
+
+    boolean existsByOrderIdAndStatus(Integer orderId, OrderStatus status);
 }

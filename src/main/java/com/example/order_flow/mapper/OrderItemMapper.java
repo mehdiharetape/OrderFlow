@@ -1,7 +1,6 @@
 package com.example.order_flow.mapper;
 
 import com.example.order_flow.dto.order.OrderItemCreateDto;
-import com.example.order_flow.dto.order.OrderItemRequestDto;
 import com.example.order_flow.dto.order.OrderItemResponseDto;
 import com.example.order_flow.entity.OrderItem;
 

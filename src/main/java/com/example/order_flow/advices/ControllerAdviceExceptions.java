@@ -36,6 +36,20 @@ public class ControllerAdviceExceptions {
     }
 
     //-----------------
+    @ExceptionHandler(ProductNotAvailableException.class)
+    public ResponseEntity<String> handleProductNotAvailableException(){
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body("This Product is Not Available Now!");
+    }
+
+    @ExceptionHandler(OrderNotOpenException.class)
+    public ResponseEntity<String> handleOrderNotOpenException(
+            OrderNotOpenException ex)
+    {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ex.getMessage());
+    }
+
     @ExceptionHandler(ProductHasNoInventoryException.class)
     public ResponseEntity<String> handleProductHasNoInventoryException(){
         return ResponseEntity.status(HttpStatus.CONFLICT)

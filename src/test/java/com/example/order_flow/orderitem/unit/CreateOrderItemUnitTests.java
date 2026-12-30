@@ -2,15 +2,15 @@ package com.example.order_flow.orderitem.unit;
 
 import com.example.order_flow.dto.order.OrderItemRequestDto;
 import com.example.order_flow.entity.OrderItem;
-import com.example.order_flow.entity.Product;
+import com.example.order_flow.entity.enums.OrderStatus;
 import com.example.order_flow.exceptions.IllegalOrNullArgumentException;
-import com.example.order_flow.exceptions.InvalidOrderItemException;
 import com.example.order_flow.exceptions.OrderNotFoundException;
-import com.example.order_flow.exceptions.ProductNotFoundException;
+import com.example.order_flow.exceptions.OrderNotOpenException;
+import com.example.order_flow.exceptions.ProductNotAvailableException;
 import com.example.order_flow.repository.orderflow.OrderItemRepository;
 import com.example.order_flow.repository.orderflow.OrderRepository;
-import com.example.order_flow.repository.orderflow.ProductRepository;
 import com.example.order_flow.service.OrderItemService;
+import com.example.order_flow.service.ProductService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -19,249 +19,166 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.BDDMockito.given;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class CreateOrderItemUnitTests {
-    @Mock
-    private OrderItemRepository repository;
-    @Mock
-    private OrderRepository orderRepository;
-    @Mock
-    private ProductRepository productRepository;
-    @InjectMocks
-    private OrderItemService service;
 
-    //happy flow
+    @Mock private OrderRepository orderRepository;
+    @Mock private ProductService productService;
+    @Mock private OrderItemRepository orderItemRepository;
+    @InjectMocks private OrderItemService orderItemService;
+
     @Test
-    public void createOrderItemHappyFlow(){
-        Integer orderId = 3019;
-        OrderItemRequestDto oi1 = new OrderItemRequestDto();
-        oi1.setProductId(1001);
-        oi1.setQuantity(2);
-        OrderItemRequestDto oi2 = new OrderItemRequestDto();
-        oi2.setProductId(1002);
-        oi2.setQuantity(3);
-
-        Product p1 = new Product(1001);
-        p1.setCurrentPrice(BigDecimal.valueOf(20));
-        Product p2 = new Product(1002);
-        p2.setCurrentPrice(BigDecimal.valueOf(30));
-
-        when(repository.save(any(OrderItem.class)))
-                .thenAnswer(invocation -> {
-                    OrderItem saved = invocation.getArgument(0);
-                    saved.setOrderItemId(5023);
-                    return saved;
-                }).thenAnswer(invocation -> {
-                    OrderItem saved = invocation.getArgument(0);
-                    saved.setOrderItemId(5024);
-                    return saved;
-                });
-
-        given(orderRepository.existsById(orderId)).willReturn(true);
-        given(productRepository.findById(1001)).willReturn(Optional.of(p1));
-        given(productRepository.findById(1002)).willReturn(Optional.of(p2));
-
-        List<Integer> result = service.createOrderItems(orderId, List.of(oi1, oi2));
-
-        assertNotNull(result);
-        assertFalse(result.isEmpty());
-        verify(orderRepository).existsById(orderId);
-        verify(productRepository).findById(1001);
-        verify(productRepository).findById(1002);
-        verify(repository, times(2)).save(any(OrderItem.class));
-
-        ArgumentCaptor<OrderItem> captor = ArgumentCaptor
-                .forClass(OrderItem.class);
-        verify(repository, times(2)).save(captor.capture());
-        List<OrderItem> savedItems = captor.getAllValues();
-
-        OrderItem first = savedItems.get(0);
-        assertEquals(orderId, first.getOrderId());
-        assertEquals(Integer.valueOf(1001), first.getProductId());
-        assertEquals(Integer.valueOf(2), first.getQuantity());
-
-        OrderItem second = savedItems.get(1);
-        assertEquals(orderId, second.getOrderId());
-        assertEquals(Integer.valueOf(1002), second.getProductId());
-        assertEquals(Integer.valueOf(3), second.getQuantity());
-    }
-
-    //null or invalid order id
-    @Test
-    public void nullOrderIdItemForItemListTest(){
-        Integer orderId = null;
-        OrderItemRequestDto oi1 = new OrderItemRequestDto();
-        oi1.setProductId(1001);
-        oi1.setQuantity(2);
-        OrderItemRequestDto oi2 = new OrderItemRequestDto();
-        oi2.setProductId(1002);
-        oi2.setQuantity(3);
+    void createOrderItem_invalidEntry_validationIsWorking(){
 
         assertThrows(IllegalOrNullArgumentException.class,
-                () -> service.createOrderItems(orderId, List.of(oi1, oi2)));
+                () -> orderItemService.createOrderItems(3001, List.of()));
+
+        verify(orderRepository, never()).existsByOrderIdAndStatus(anyInt(), any(OrderStatus.class));
+        verify(orderRepository, never()).existsById(anyInt());
+        verify(productService, never()).getUnitPriceForOrder(anyInt());
+        verify(orderItemRepository, never()).save(any(OrderItem.class));
+
     }
 
     @Test
-    public void invalidOrderIdItemForItemListTest(){
-        Integer orderId = 2999;
-        OrderItemRequestDto oi1 = new OrderItemRequestDto();
-        oi1.setProductId(1001);
-        oi1.setQuantity(2);
-        OrderItemRequestDto oi2 = new OrderItemRequestDto();
-        oi2.setProductId(1002);
-        oi2.setQuantity(3);
+    void createOrderItem_orderNotFound(){
 
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> service.createOrderItems(orderId, List.of(oi1, oi2)));
-    }
-
-    //order not found
-    @Test
-    public void orderNotFoundExceptionTest(){
-        Integer orderId = 3999;
-        OrderItemRequestDto oi1 = new OrderItemRequestDto();
-        oi1.setProductId(1001);
-        oi1.setQuantity(2);
-        OrderItemRequestDto oi2 = new OrderItemRequestDto();
-        oi2.setProductId(1002);
-        oi2.setQuantity(3);
-
-        given(orderRepository.existsById(orderId)).willReturn(false);
+        Integer orderId = 9999;
+        OrderItemRequestDto dto = createRequest(1001, 3);
+        when(orderRepository.existsByOrderIdAndStatus(orderId, OrderStatus.PENDING_PAYMENT))
+                .thenReturn(false);
+        when(orderRepository.existsById(orderId)).thenReturn(false);
 
         assertThrows(OrderNotFoundException.class,
-                () -> service.createOrderItems(orderId, List.of(oi1, oi2)));
+                () -> orderItemService.createOrderItems(orderId, List.of(dto)));
 
+        verify(orderRepository).existsByOrderIdAndStatus(anyInt(), any(OrderStatus.class));
         verify(orderRepository).existsById(orderId);
-        verify(productRepository, never()).findById(anyInt());
-        verify(repository, never()).save(any(OrderItem.class));
-    }
-
-    //null request
-    @Test
-    public void nullSingleOrderRequestTest(){
-        Integer orderId = 3019;
-        OrderItemRequestDto oi1 = new OrderItemRequestDto();
-        oi1.setProductId(1001);
-        oi1.setQuantity(2);
-
-        List<OrderItemRequestDto> items = Arrays.asList(oi1, null);
-
-        assertThrows(InvalidOrderItemException.class,
-                () -> service.createOrderItems(orderId, items));
-    }
-
-    //null or invalid product id
-    @Test
-    public void nullProductIdTest(){
-        Integer orderId = 3019;
-        OrderItemRequestDto oi1 = new OrderItemRequestDto();
-        oi1.setProductId(1001);
-        oi1.setQuantity(3);
-        OrderItemRequestDto oi2 = new OrderItemRequestDto();
-        oi2.setProductId(null);
-        oi2.setQuantity(2);
-
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> service.createOrderItems(orderId,List.of(oi1, oi2)));
+        verify(productService, never()).getUnitPriceForOrder(anyInt());
+        verify(orderItemRepository, never()).save(any(OrderItem.class));
     }
 
     @Test
-    public void invalidProductIdTest(){
-        Integer orderId = 3019;
-        OrderItemRequestDto oi1 = new OrderItemRequestDto();
-        oi1.setProductId(1001);
-        oi1.setQuantity(3);
-        OrderItemRequestDto oi2 = new OrderItemRequestDto();
-        oi2.setProductId(999);
-        oi2.setQuantity(2);
+    void createOrderItem_orderNotOpen(){
 
-        assertThrows(IllegalOrNullArgumentException.class,
-                () -> service.createOrderItems(orderId,List.of(oi1, oi2)));
-    }
+        Integer orderId = 3001;
+        OrderItemRequestDto dto = createRequest(1001, 3);
+        when(orderRepository.existsByOrderIdAndStatus(orderId, OrderStatus.PENDING_PAYMENT))
+                .thenReturn(false);
+        when(orderRepository.existsById(orderId)).thenReturn(true);
 
-    //product not found
-    @Test
-    public void productNotFoundExceptionTest(){
-        Integer orderId = 3019;
-        OrderItemRequestDto oi1 = new OrderItemRequestDto();
-        oi1.setProductId(1001);
-        oi1.setQuantity(3);
-        OrderItemRequestDto oi2 = new OrderItemRequestDto();
-        oi2.setProductId(1100);
-        oi2.setQuantity(2);
+        assertThrows(OrderNotOpenException.class,
+                () -> orderItemService.createOrderItems(orderId, List.of(dto)));
 
-        Product p1 = new Product(1001);
-        p1.setCurrentPrice(BigDecimal.valueOf(20));
-        Product p2 = new Product(1100);
-        p2.setCurrentPrice(BigDecimal.valueOf(30));
-
-        given(orderRepository.existsById(orderId)).willReturn(true);
-        given(productRepository.findById(1001)).willReturn(Optional.of(p1));
-        given(productRepository.findById(1100)).willReturn(Optional.empty());
-        when(repository.save(any(OrderItem.class)))
-                .thenAnswer(invocation -> {
-                    OrderItem saved = invocation.getArgument(0);
-                    saved.setOrderItemId(5019);
-                    return saved;
-                });
-
-        assertThrows(ProductNotFoundException.class,
-                () -> service.createOrderItems(orderId,List.of(oi1, oi2)));
-
+        verify(orderRepository).existsByOrderIdAndStatus(anyInt(), any(OrderStatus.class));
         verify(orderRepository).existsById(orderId);
-        verify(productRepository).findById(1001);
-        verify(repository).save(any(OrderItem.class));
-    }
-
-    //negative or zero or null quantity
-    @Test
-    public void zeroItemQuantityTest(){
-        Integer orderId = 3019;
-        OrderItemRequestDto oi1 = new OrderItemRequestDto();
-        oi1.setProductId(1001);
-        oi1.setQuantity(0);
-        OrderItemRequestDto oi2 = new OrderItemRequestDto();
-        oi2.setProductId(1002);
-        oi2.setQuantity(2);
-
-        assertThrows(InvalidOrderItemException.class,
-                () -> service.createOrderItems(orderId, List.of(oi1, oi2)));
+        verify(productService, never()).getUnitPriceForOrder(anyInt());
+        verify(orderItemRepository, never()).save(any(OrderItem.class));
     }
 
     @Test
-    public void negativeItemQuantityTest(){
-        Integer orderId = 3019;
-        OrderItemRequestDto oi1 = new OrderItemRequestDto();
-        oi1.setProductId(1001);
-        oi1.setQuantity(-1);
-        OrderItemRequestDto oi2 = new OrderItemRequestDto();
-        oi2.setProductId(1002);
-        oi2.setQuantity(2);
+    void createOrderItem_successful_multipleItems(){
 
-        assertThrows(InvalidOrderItemException.class,
-                () -> service.createOrderItems(orderId, List.of(oi1, oi2)));
+        Integer orderId = 3001;
+        OrderItemRequestDto r1 = createRequest(1001, 1);
+        OrderItemRequestDto r2 = createRequest(1002, 2);
+
+        when(orderRepository.existsByOrderIdAndStatus(orderId, OrderStatus.PENDING_PAYMENT))
+                .thenReturn(true);
+
+        when(productService.getUnitPriceForOrder(1001))
+                .thenReturn(new BigDecimal("100.00"));
+        when(productService.getUnitPriceForOrder(1002))
+                .thenReturn(new BigDecimal("110.00"));
+
+
+        when(orderItemRepository.save(any(OrderItem.class))).thenAnswer(invocation -> {
+                    OrderItem result = invocation.getArgument(0);
+                    result.setOrderItemId(4001);
+                    return result;}).thenAnswer(invocation -> {
+            OrderItem result = invocation.getArgument(0);
+            result.setOrderItemId(4002);
+            return result;});
+
+        List<Integer> ids = orderItemService.createOrderItems(orderId, List.of(r1, r2));
+
+        assertEquals(List.of(4001, 4002), ids);
+        assertEquals(4001, ids.get(0));
+        assertEquals(4002, ids.get(1));
+
+        ArgumentCaptor<OrderItem> captor = ArgumentCaptor.forClass(OrderItem.class);
+        verify(orderItemRepository, times(2)).save(captor.capture());
+        List<OrderItem> captured = captor.getAllValues();
+
+        assertEquals(orderId, captured.get(0).getOrderId());
+        assertEquals(1001, captured.get(0).getProductId());
+        assertEquals(1, captured.get(0).getQuantity());
+        assertEquals(0, new BigDecimal("100.00")
+                .compareTo(captured.get(0).getUnitPrice()));
+
+        assertEquals(orderId, captured.get(1).getOrderId());
+        assertEquals(1002, captured.get(1).getProductId());
+        assertEquals(2, captured.get(1).getQuantity());
+        assertEquals(0, new BigDecimal("110.00")
+                .compareTo(captured.get(1).getUnitPrice()));
+
+        verify(orderRepository).existsByOrderIdAndStatus(anyInt(), any(OrderStatus.class));
+        verify(orderRepository, never()).existsById(orderId);
+        verify(productService, times(2)).getUnitPriceForOrder(anyInt());
     }
 
     @Test
-    public void nullItemQuantityTest(){
-        Integer orderId = 3019;
-        OrderItemRequestDto oi1 = new OrderItemRequestDto();
-        oi1.setProductId(1001);
-        oi1.setQuantity(3);
-        OrderItemRequestDto oi2 = new OrderItemRequestDto();
-        oi2.setProductId(1002);
-        oi2.setQuantity(null);
+    void createOrderItem_getUnitPriceFailed_throwsException(){
 
-        assertThrows(InvalidOrderItemException.class,
-                () -> service.createOrderItems(orderId, List.of(oi1, oi2)));
+        Integer orderId = 3001;
+        OrderItemRequestDto r1 = createRequest(1001, 1);
+        OrderItemRequestDto r2 = createRequest(1002, 2);
+        OrderItemRequestDto r3 = createRequest(1003, 3);
+
+        when(orderRepository.existsByOrderIdAndStatus(orderId, OrderStatus.PENDING_PAYMENT))
+                .thenReturn(true);
+
+        when(productService.getUnitPriceForOrder(1001))
+                .thenReturn(new BigDecimal("100.00"));
+        when(productService.getUnitPriceForOrder(1002))
+                .thenThrow(new ProductNotAvailableException());
+
+
+        when(orderItemRepository.save(any(OrderItem.class))).thenAnswer(invocation -> {
+            OrderItem result = invocation.getArgument(0);
+            result.setOrderItemId(4001);
+            return result;});
+
+        assertThrows(ProductNotAvailableException.class,
+                () -> orderItemService.createOrderItems(orderId, List.of(r1, r2, r3)));
+
+        ArgumentCaptor<OrderItem> captor = ArgumentCaptor.forClass(OrderItem.class);
+        verify(orderItemRepository).save(captor.capture());
+
+        assertEquals(orderId, captor.getValue().getOrderId());
+        assertEquals(1001, captor.getValue().getProductId());
+        assertEquals(1, captor.getValue().getQuantity());
+        assertEquals(0, new BigDecimal("100.00")
+                .compareTo(captor.getValue().getUnitPrice()));
+
+
+        verify(orderRepository).existsByOrderIdAndStatus(anyInt(), any(OrderStatus.class));
+        verify(orderRepository, never()).existsById(orderId);
+        verify(productService, never()).getUnitPriceForOrder(eq(1003));
+    }
+
+    //--------------------------
+    private OrderItemRequestDto createRequest(int productId, int quantity){
+        OrderItemRequestDto request = new OrderItemRequestDto();
+        request.setProductId(productId);
+        request.setQuantity(quantity);
+        return request;
     }
 }

@@ -8,6 +8,7 @@ import com.example.order_flow.entity.Product;
 import com.example.order_flow.entity.enums.ProductStatus;
 import com.example.order_flow.exceptions.ProductExistsException;
 import com.example.order_flow.exceptions.ProductHasNoInventoryException;
+import com.example.order_flow.exceptions.ProductNotAvailableException;
 import com.example.order_flow.exceptions.ProductNotFoundException;
 import com.example.order_flow.mapper.ProductMapper;
 import com.example.order_flow.repository.orderflow.ProductRepository;
@@ -21,6 +22,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PagedModel;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -98,5 +100,15 @@ public class ProductService {
                 throw new ProductNotFoundException();
             throw new ProductHasNoInventoryException();
         }
+    }
+
+    //orderable product
+    public BigDecimal getUnitPriceForOrder(Integer productId){
+        ProductValidation.productIdValidation(productId);
+        Product product = productRepository.findById(productId)
+                .orElseThrow(ProductNotFoundException::new);
+        if (product.getStatus() != ProductStatus.ACTIVE)
+            throw new ProductNotAvailableException();
+        return product.getCurrentPrice();
     }
 }
